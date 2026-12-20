@@ -1,0 +1,204 @@
+// Daily Round: one 9-hole putting round per calendar day, identical for every player (seeded by the date),
+// scored in strokes gained against the PGA Tour putting baseline. Results are shareable, Wordle-style.
+import { FT, GREENS, type Pt } from '../core';
+import { applyAids } from './aids';
+import { startFlyover } from './camera';
+import { fmtFI } from './format';
+import { setupPutt } from './hud';
+import { enterGame, showMenu } from './sessions';
+import { S, SAVE, persist, terrainFor } from './state';
+import { $, closeModal, openModal, toast } from './ui';
+import { loadGreen, setHole } from './world';
+import { TOUCH } from '../device';
+
+export interface DailyHole { green: string; pin: string; hole: Pt; ball: Pt; ft: number }
+export interface DailyRound { day: number; date: Date; stimp: number; holes: DailyHole[] }
+export interface DailyHoleResult { strokes: number; sg: number; tapIn?: boolean; penalty?: boolean }
+interface DailyRecord { holes: DailyHoleResult[]; cur?: { strokes: number; ball: Pt }; done?: boolean }
+
+const EPOCH = Date.UTC(2026, 11, 20); // Daily #1
+const HOLES = 9, MAX_STROKES = 5;
+const ACCENT = '#4fd2ff';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Day number in the player's local calendar (#1 = 20 Dec 2026). */
+export function dayNumber(d = new Date()) { return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - EPOCH) / 864e5) + 1; }
+function dateOf(day: number) { const u = new Date(EPOCH + (day - 1) * 864e5); return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate()); }
+function rng(seed: number) { // mulberry32
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const shuffle = <T,>(a: T[], r: () => number) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/** PGA Tour average putts to hole out from a distance in feet (Broadie, ShotLink). */
+const TOUR = [[0, 1], [2, 1.01], [3, 1.04], [4, 1.13], [5, 1.23], [6, 1.34], [7, 1.42], [8, 1.5], [9, 1.56], [10, 1.61], [15, 1.78], [20, 1.87], [30, 1.98], [40, 2.06], [50, 2.14], [60, 2.21], [90, 2.4]];
+export function tourPutts(ft: number) {
+  if (ft >= 90) return 2.4;
+  for (let i = 1; i < TOUR.length; i++) { const [b, vb] = TOUR[i]; if (ft <= b) { const [a, va] = TOUR[i - 1]; return va + (vb - va) * (ft - a) / (b - a); } }
+  return 2.4;
+}
+
+/** A spread of lengths: three short, three mid-range, three lags, in a seeded order. */
+const BANDS = [[3, 6], [4, 8], [6, 10], [8, 13], [12, 18], [15, 24], [22, 32], [28, 42], [36, 55]];
+const roundCache: Record<number, DailyRound> = {};
+export function roundFor(day: number): DailyRound {
+  if (roundCache[day]) return roundCache[day];
+  const r = rng(day * 2654435761), keys = Object.keys(GREENS).filter(k => k !== 'custom');
+  const bands = shuffle(BANDS.slice(), r), used: Record<string, number> = {}, holes: DailyHole[] = [];
+  let prev = '';
+  for (let i = 0; i < HOLES; i++) {
+    const opts = keys.filter(k => k !== prev && (used[k] || 0) < 2), green = opts[Math.floor(r() * opts.length)];
+    used[green] = (used[green] || 0) + 1; prev = green;
+    const T = terrainFor(green), pins = Object.keys(T.def.pins), pin = pins[Math.floor(r() * pins.length)], p = T.def.pins[pin], hole = { x: p[0], z: p[1] };
+    const [lo, hi] = bands[i]; let ball: Pt | null = null, d = 0;
+    for (let k = 0; k < 600 && !ball; k++) {
+      const shrink = Math.pow(0.97, Math.floor(k / 60)); // long putts may not fit on small greens: come in a little
+      d = (lo + r() * (hi - lo)) * shrink * FT; const b = r() * Math.PI * 2;
+      const x = hole.x + d * Math.sin(b), z = hole.z + d * Math.cos(b);
+      if (T.edge(x, z) < -0.6 && T.edge((x + hole.x) / 2, (z + hole.z) / 2) < -0.3) ball = { x, z };
+    }
+    if (!ball) { d = 2 * FT; ball = { x: hole.x, z: hole.z + d }; }
+    holes.push({ green, pin, hole, ball, ft: d / FT });
+  }
+  const stimp = [10.5, 11, 11, 11.5, 12, 12, 12.5, 13][Math.floor(r() * 8)];
+  return (roundCache[day] = { day, date: dateOf(day), stimp, holes });
+}
+
+function store(): Record<string, DailyRecord> { return (SAVE.daily ||= {}); }
+function rec(day: number): DailyRecord { return (store()[day] ||= { holes: [] }); }
+const sgOf = (R: DailyHoleResult[]) => R.reduce((s, h) => s + h.sg, 0);
+const putts = (R: DailyHoleResult[]) => R.reduce((s, h) => s + h.strokes, 0);
+export const fmtSG = (v: number) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+const square = (h: DailyHoleResult) => h.strokes <= 1 ? '🟩' : h.strokes === 2 ? '🟨' : '🟥';
+const dateText = (d: Date, long = false) => long ? d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : `${MONTHS[d.getMonth()]} ${d.getDate()}`;
+
+function stats() {
+  const all = store(), days = Object.keys(all).map(Number).filter(d => all[d].done).sort((a, b) => a - b);
+  let best = -Infinity, sum = 0, max = 0, run = 0;
+  days.forEach((d, i) => { const v = sgOf(all[d].holes); sum += v; best = Math.max(best, v); run = i && days[i - 1] === d - 1 ? run + 1 : 1; max = Math.max(max, run); });
+  const today = dayNumber(), lastDay = days[days.length - 1], cur = lastDay === today || lastDay === today - 1 ? run : 0;
+  return { played: days.length, streak: cur, max, best: days.length ? best : null, avg: days.length ? sum / days.length : null };
+}
+function statTiles() {
+  const s = stats();
+  return `<div class="dstats">
+    <div><b>${s.played}</b><span>Played</span></div><div><b>${s.streak}</b><span>Streak</span></div>
+    <div><b>${s.max}</b><span>Best streak</span></div><div><b>${s.best == null ? '—' : fmtSG(s.best)}</b><span>Best SG</span></div></div>`;
+}
+
+/** Menu button label: today's number, or today's score once played. */
+export function dailyMenuTag() {
+  const day = dayNumber(), r = store()[day];
+  return r?.done ? `#${day} · ✓ ${fmtSG(sgOf(r.holes))}` : r?.holes.length || r?.cur ? `#${day} · hole ${r.holes.length + 1}` : `#${day}`;
+}
+export function openDaily() {
+  const day = dayNumber(), R = roundFor(day), r = store()[day];
+  if (r?.done) { showDailyResults(day); return; }
+  const ft = R.holes.map(h => h.ft), lo = Math.round(Math.min(...ft)), hi = Math.round(Math.max(...ft)), next = r ? r.holes.length : 0;
+  const par = R.holes.reduce((s, h) => s + tourPutts(h.ft), 0);
+  openModal(`
+    <div class="bhead" style="--lc:${ACCENT}">
+      <div class="btag"><span class="bdot"></span>Daily Round · #${day}</div>
+      <h2>${dateText(R.date, true)}</h2>
+      <span class="bmode">◎ Stroke</span>
+    </div>
+    <div class="bsec"><p class="bdesc" style="margin:0">Nine putts on nine greens, the same for every player today. Putt out each hole (6″ tap-ins are given, max ${MAX_STROKES} a hole). You score in <b>strokes gained</b> against the PGA Tour average from the same distance, so holing a 20-footer earns about +0.9. One attempt per day.</p></div>
+    <div class="dholes">${R.holes.map((h, i) => `<div class="${i < next ? 'done' : i === next ? 'cur' : ''}"><span>${i + 1}</span><b>${Math.round(h.ft)}′</b><i>${GREENS[h.green].name.replace(/ \(.*\)/, '')}</i></div>`).join('')}</div>
+    <div class="bsec" style="padding-top:12px"><div class="tiles" style="grid-template-columns:repeat(3,1fr);width:100%">
+      <div class="tile"><span>Distances</span><b>${lo}–${hi} ft</b><i>Tour avg ${par.toFixed(1)} putts</i></div>
+      <div class="tile"><span>Green speed</span><b>Stimp ${R.stimp}</b><i>All greens today</i></div>
+      <div class="tile"><span>Scoring</span><b>Strokes gained</b><i>vs PGA Tour average</i></div>
+    </div></div>
+    <div class="bsec"><span class="blbl">Aids</span><div class="chips"><span class="chip on">✓ Contours & relief</span><span class="chip on">✓ Slope under your feet</span><span class="chip off">✕ Flow dots</span><span class="chip off">✕ Heat map</span><span class="chip off">✕ Ideal line</span></div></div>
+    <div class="bsec">${statTiles()}</div>
+    <div class="btns"><button data-act="cancel">Cancel</button><button class="primary" data-act="go">${next ? `Resume at hole ${next + 1} ▶` : 'Start round ▶'}</button></div>`,
+    { cancel: closeModal, go: () => { closeModal(); startDaily(); } }, 'brief daily');
+}
+
+export function startDaily() {
+  const day = dayNumber(), R = roundFor(day), r = rec(day); persist();
+  S.ctx = 'daily'; S.test = null; S.lic = null; S.mode = 'strike'; S.stimp = R.stimp; S.noise = 0; S.read = 'feet';
+  S.allowed = { dots: false, heat: false, contours: true, relief: true, grid: true, tint: true };
+  S.aids = { dots: false, heat: false, contours: false, grid: false, tint: false };
+  S.daily = { R, idx: r.holes.length }; S.results = [];
+  enterGame(); $('practice').classList.add('hidden'); $('practiceToggle').classList.add('hidden');
+  loadHole();
+}
+function loadHole() {
+  const D = S.daily, h = D.R.holes[D.idx], r = rec(D.R.day);
+  S.seedBase = D.R.day * 100 + D.idx * 10;
+  loadGreen(h.green); setHole(h.hole); applyAids();
+  S.strokes = r.cur?.strokes ?? 0; S.firstProx = null; S.ball = r.cur?.ball ? { ...r.cur.ball } : { ...h.ball };
+  setupPutt();
+  startFlyover(`Hole ${D.idx + 1} · ${Math.round(h.ft)} ft`, `Daily #${D.R.day} · ${GREENS[h.green].name}`);
+}
+
+/** Called when the putt is struck, so leaving or reloading mid-roll can't take a stroke back. */
+export function commitDailyPutt(L) {
+  const D = S.daily, h = D.R.holes[D.idx], r = rec(D.R.day), sim = L.sim, holed = sim.outcome === 'holed';
+  let n = S.strokes + 1, done = holed, tapIn = false, penalty = false;
+  const dist = Math.hypot(sim.end.x - S.hole.x, sim.end.z - S.hole.z);
+  if (!done && sim.outcome === 'bunker') { done = true; penalty = true; n = MAX_STROKES; }
+  else if (!done && n >= MAX_STROKES) { done = true; penalty = true; n = MAX_STROKES; }
+  else if (!done && dist < 0.5 * FT) { done = true; tapIn = true; n++; }
+  if (done) { const res = { strokes: n, sg: tourPutts(h.ft) - n, tapIn, penalty }; r.holes[D.idx] = res; delete r.cur; L.daily = { done, ...res }; }
+  else { r.cur = { strokes: n, ball: { x: sim.end.x, z: sim.end.z } }; L.daily = { done, strokes: n }; }
+  persist();
+}
+export function nextInDaily() {
+  if (!S.last?.daily?.done) { setupPutt(); return; }
+  S.daily.idx++;
+  if (S.daily.idx >= HOLES) finishDaily(); else loadHole();
+}
+function finishDaily() {
+  const day = S.daily.R.day; rec(day).done = true; persist();
+  showMenu(); showDailyResults(day);
+}
+
+export function dailyProgress() {
+  const D = S.daily, r = rec(D.R.day), done = r.holes.slice(0, D.idx + (S.last?.daily?.done && S.phase === 'result' ? 1 : 0));
+  return `Hole <b>${Math.min(D.idx + 1, HOLES)}/${HOLES}</b> · Putt <b>${S.strokes + (S.phase === 'result' ? 0 : 1)}</b> · <span class="small">SG <b>${done.length ? fmtSG(sgOf(done)) : '—'}</b> ${done.map(square).join('')}</span>`;
+}
+export function dailyResultLines(L) {
+  const d = L.daily; if (!d) return '';
+  if (!d.done) return `<div>Putts on this hole: <b>${S.strokes}</b> — putt out</div>`;
+  const note = d.penalty ? (L.sim.outcome === 'bunker' ? ' (in the bunker: max score)' : ' (picked up)') : d.tapIn ? ' (incl. conceded tap-in)' : '';
+  return `<div>Hole ${S.daily.idx + 1}: <b>${d.strokes} putt${d.strokes > 1 ? 's' : ''}</b>${note} · Tour avg ${tourPutts(S.daily.R.holes[S.daily.idx].ft).toFixed(2)} · <b style="color:${d.sg >= 0 ? 'var(--acc)' : '#ff8a7a'}">SG ${fmtSG(d.sg)}</b></div>`;
+}
+export const dailyLastHole = () => S.daily.idx + 1 >= HOLES;
+
+function shareText(day: number) {
+  const R = store()[day].holes, url = location.origin + location.pathname;
+  return `True Roll Daily #${day} ⛳\n${putts(R)} putts · SG ${fmtSG(sgOf(R))}\n${R.map(square).join('')}\n${url}`;
+}
+async function share(day: number) {
+  const text = shareText(day);
+  try {
+    if (TOUCH && navigator.share) { await navigator.share({ text }); return; }
+    await navigator.clipboard.writeText(text); toast('Result copied — paste it anywhere');
+  } catch (e) { if ((e as Error)?.name !== 'AbortError') toast('Could not copy the result'); }
+}
+let tick = 0;
+export function showDailyResults(day = dayNumber()) {
+  const R = roundFor(day), H = store()[day].holes, sg = sgOf(H);
+  const rows = H.map((h, i) => { const d = R.holes[i]; return `<tr><td>${square(h)} ${i + 1}</td><td>${GREENS[d.green].name}</td><td>${fmtFI(d.ft * FT)}</td><td>${h.strokes}${h.penalty ? '*' : ''}</td><td style="color:${h.sg >= 0 ? 'var(--acc)' : '#ff8a7a'}">${fmtSG(h.sg)}</td></tr>`; }).join('');
+  openModal(`
+    <div class="bhead" style="--lc:${ACCENT}">
+      <div class="btag"><span class="bdot"></span>Daily Round · #${day}</div>
+      <h2>${dateText(R.date, true)}</h2>
+    </div>
+    <div class="dscore"><div><b style="color:${sg >= 0 ? 'var(--acc)' : '#ff8a7a'}">${fmtSG(sg)}</b><span>Strokes gained</span></div><div><b>${putts(H)}</b><span>Putts</span></div><div class="dsq">${H.map(square).join('')}</div></div>
+    <div class="bsec" style="display:block"><table class="dtable"><tr><th>Hole</th><th>Green</th><th>Length</th><th>Putts</th><th>SG</th></tr>${rows}</table></div>
+    <div class="bsec">${statTiles()}</div>
+    ${H.some(h => h.penalty) ? '<div class="bsec small">* Picked up at the maximum, or found a bunker</div>' : ''}
+    <div class="bsec small" id="dNext"></div>
+    <div class="btns"><button data-act="cancel">Close</button><button class="primary" data-act="share">${TOUCH && 'share' in navigator ? 'Share' : 'Copy result'} ⧉</button></div>`,
+    { cancel: () => { clearInterval(tick); closeModal(); refreshMenuTag(); }, share: () => share(day) }, 'brief daily');
+  const upd = () => {
+    const el = $('dNext'); if (!el) { clearInterval(tick); return; }
+    const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((+mid - +now) / 1000));
+    el.innerHTML = `Next round in <b>${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s</b>`;
+  };
+  clearInterval(tick); upd(); tick = window.setInterval(upd, 1000);
+}
+export function refreshMenuTag() { const t = $('mDailyTag'); if (t) t.textContent = dailyMenuTag(); }

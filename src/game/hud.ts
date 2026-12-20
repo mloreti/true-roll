@@ -5,6 +5,7 @@ import { fmtFI, fmtIn, grainText, lr, slopeRead } from './format';
 import { putterPose, renderPower, resetPower } from './meter';
 import { initDrawLine } from './drawLine';
 import { fmtMetric, metricValue } from './sessions';
+import { dailyProgress } from './daily';
 import { hideResult } from './shot';
 import { S, dirTo, distBH } from './state';
 import { $ } from './ui';
@@ -68,6 +69,9 @@ export function updateProgress() {
     $('hudTitle').textContent = `${t.id} · ${t.name}`; $('hudSub').textContent = `${S.lic.name} Card · ${M.label}`;
     $('progress').classList.remove('hidden');
     $('progress').innerHTML = `Ball <b>${Math.min(S.ballIdx + 1, t.balls.length)}/${t.balls.length}</b>${t.metric === 'strokes' ? ` · Stroke <b>${S.strokes + 1}</b>` : ''} · <span class="small">${currentMetricText()}</span>`;
+  } else if (S.ctx === 'daily') {
+    const D = S.daily; $('hudTitle').textContent = `Daily #${D.R.day} · Hole ${D.idx + 1}`; $('hudSub').textContent = `${S.T.def.name} · Stimp ${S.stimp}`;
+    $('progress').classList.remove('hidden'); $('progress').innerHTML = dailyProgress();
   } else {
     $('hudTitle').textContent = 'Practice Green'; $('hudSub').textContent = `${S.T.def.name} · ${S.mode === 'draw' ? 'Draw the break' : 'Stroke'} mode`;
     $('progress').classList.add('hidden');

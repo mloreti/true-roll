@@ -1,18 +1,20 @@
 // Game state, save data and green cache.
 import { LOW_POWER } from '../device';
+import type { DailyRound } from './daily';
 import { GREENS, makeTerrain, type IdealResult, type License, type Pt, type ReadLevel, type Terrain, type Test } from '../core';
 
 
 
 export type Aid = 'dots' | 'heat' | 'contours' | 'grid' | 'tint';
 export interface GameState {
-  screen: 'menu' | 'licenses' | 'game'; ctx: 'practice' | 'test' | null; mode: 'strike' | 'draw'; greenKey: string | null; T: Terrain | null;
+  screen: 'menu' | 'licenses' | 'game'; ctx: 'practice' | 'test' | 'daily' | null; mode: 'strike' | 'draw'; greenKey: string | null; T: Terrain | null;
   stimp: number; noise: number; meterMax?: number; power?: number; powerKey?: string;
   hole: Pt; pinName: string; ball: Pt; aimAngle: number;
   aids: Partial<Record<Aid, boolean>>; allowed: Partial<Record<Aid | 'relief', boolean>>; read: ReadLevel; flagIn: boolean;
   phase: 'idle' | 'aim' | 'back' | 'down' | 'drawing' | 'rolling' | 'result';
   meter: any; anim: any; draw: { pts: number[][]; active: boolean; ctrl?: number[][] }; last: any; placing: 'ball' | 'hole' | null; ideal: IdealResult | null;
   test: Test | null; lic: License | null; ballIdx: number; strokes: number; results: any[]; firstProx: number | null; seedBase: number;
+  daily: { R: DailyRound; idx: number } | null;
 }
 export const SAVE_KEY = 'trueroll.v1';
 export const SAVE = (() => { try { return Object.assign({ medals: {}, best: {}, settings: { sound: true, unlockAll: false, gfx: LOW_POWER ? 'standard' : 'high' } }, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { return { medals: {}, best: {}, settings: { sound: true, unlockAll: false, gfx: LOW_POWER ? 'standard' : 'high' } }; } })();
@@ -24,7 +26,7 @@ export const S: GameState = {
   hole: { x: 0, z: 0 }, pinName: 'Center', ball: { x: 0, z: 4 }, aimAngle: 0,
   aids: { dots: false, heat: false, contours: false }, allowed: { dots: true, heat: true, contours: true }, read: 'full', flagIn: true,
   phase: 'idle', meter: null, anim: null, draw: { pts: [], active: false }, last: null, placing: null, ideal: null,
-  test: null, lic: null, ballIdx: 0, strokes: 0, results: [], firstProx: null, seedBase: 1,
+  test: null, lic: null, ballIdx: 0, strokes: 0, results: [], firstProx: null, seedBase: 1, daily: null,
 };
 export const terrainCache: Record<string, Terrain> = {};
 export function terrainFor(key) { if (!terrainCache[key]) terrainCache[key] = makeTerrain(GREENS[key]); return terrainCache[key]; }

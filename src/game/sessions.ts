@@ -14,6 +14,7 @@ import { clearLines } from '../render/lines';
 import { aimMarker, flag, putter } from '../render/props';
 import { U } from '../render/terrainMesh';
 import { COMPACT } from '../device';
+import { refreshMenuTag } from './daily';
 export function enterGame() {
   S.screen = 'game';
   for (const id of ['menu', 'licenses']) $(id).classList.add('hidden');
@@ -190,7 +191,7 @@ export function showLicenses() {
 }
 export function showMenu() {
   S.screen = 'menu'; S.ctx = null; $('hud').classList.add('hidden'); $('licenses').classList.add('hidden'); $('menu').classList.remove('hidden');
-  menuScene();
+  menuScene(); refreshMenuTag();
 }
 export function menuScene() {
   closeModal();
@@ -203,7 +204,8 @@ export function menuScene() {
   shade.idx = 1; U.uShadeK.value = SHADES[1].k;
 }
 export function confirmLeave() {
-  openModal(`<h2>Paused</h2><div class="sub">${S.ctx === 'test' ? 'Leaving will abandon this test attempt.' : 'Practice session'}</div>
+  const sub = S.ctx === 'test' ? 'Leaving will abandon this test attempt.' : S.ctx === 'daily' ? 'Your round is saved after every putt. Come back today to finish it.' : 'Practice session';
+  openModal(`<h2>Paused</h2><div class="sub">${sub}</div>
     <div class="btns"><button data-act="menu">Main menu</button>${S.ctx === 'test' ? '<button data-act="lic">Tour Cards</button><button data-act="restart">Restart test</button>' : ''}<button class="primary" data-act="cancel">Resume</button></div>`,
     { cancel: closeModal, menu: () => { closeModal(); showMenu(); }, lic: () => { closeModal(); showLicenses(); }, restart: () => { closeModal(); startTest(S.lic, S.test); } });
 }

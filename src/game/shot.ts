@@ -7,6 +7,7 @@ import { updateBottom, updateInfo, updateProgress } from './hud';
 import { putterPose } from './meter';
 import { sndCup, sndStrike } from './sound';
 import { S, dirTo } from './state';
+import { commitDailyPutt, dailyLastHole, dailyResultLines } from './daily';
 import { $, toast } from './ui';
 import { setBall } from './world';
 import { view } from '../render/engine';
@@ -31,6 +32,7 @@ export function shoot(angle, v0) {
   const noise = S.mode === 'draw' ? 0 : S.noise;
   const sim = simulate(S.T, { x: S.ball.x, z: S.ball.z, angle, v0, stimp: S.stimp, hole: S.hole, holeActive: true, noise, seed: (S.seedBase++ * 7919) | 0 });
   S.last.sim = sim; S.last.angle = angle; S.last.v0 = v0; S.last.from = { ...S.ball };
+  if (S.ctx === 'daily') commitDailyPutt(S.last);
   S.anim = { sim, t: 0, i: 0, speed: 1, prev: ball.position.clone(), cupPlayed: false, putterT: 0 };
   flag.visible = false; setLine('aim', null); aimMarker.visible = false;
   const trail = ribSim((sim.path), 0.012, 0xffffff, 0.9);
@@ -90,6 +92,7 @@ export function onPuttDone() {
     }
     if (ballDone) S.results.push({ holed: holed || !!L.tapIn, firstProx: S.firstProx, strokes: t.metric === 'strokes' ? (holed || L.tapIn ? S.strokes : 5) : S.strokes, read: L.score ? L.score.total : null, firstHoled: S.strokes === 1 && holed });
   }
+  if (S.ctx === 'daily') { S.strokes = L.daily.strokes; ballDone = L.daily.done; }
   L.ballDone = ballDone;
   showResult();
   updateProgress(); updateBottom();
@@ -145,8 +148,13 @@ export function showResult() {
     h += `<div class="legend"><span style="--c:#ffd34d">Your read</span><span style="--c:#fff">Actual roll</span><span style="--c:#4fd2ff">Ideal line</span></div>`;
   }
   if (S.ctx === 'test' && S.test.metric === 'strokes') h += `<div>Strokes on this ball: <b>${S.strokes}</b>${L.tapIn ? ' (incl. conceded tap-in)' : ''}${!L.ballDone ? ' — putt out' : ''}</div>`;
+  if (S.ctx === 'daily') h += dailyResultLines(L);
   h += '</div><div class="btns">';
-  if (S.ctx === 'test') {
+  if (S.ctx === 'daily') {
+    h += `<button class="primary" data-act="next">${!L.ballDone ? 'Putt out ▶' : dailyLastHole() ? 'Finish round ▶' : 'Next hole ▶'} <kbd>Enter</kbd></button>`;
+    if (L.ballDone && L.kind === 'strike' && !S.ideal) h += `<button data-act="ideal">Show ideal line</button>`;
+    h += `<button data-act="replay">Replay</button>`;
+  } else if (S.ctx === 'test') {
     const last = L.ballDone && S.ballIdx + 1 >= S.test.balls.length;
     h += `<button class="primary" data-act="next">${last ? 'Finish test ▶' : L.ballDone ? 'Next ball ▶' : 'Putt out ▶'} <kbd>Enter</kbd></button>`;
     if (L.kind === 'strike' && !S.ideal) h += `<button data-act="ideal">Show ideal line</button>`;

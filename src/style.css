@@ -209,6 +209,26 @@ body.cine #hud>:not(#cine){opacity:0!important;pointer-events:none!important}
 .brief .btns{padding:16px 24px 20px;margin-top:14px!important;border-top:1px solid var(--line);position:sticky;bottom:0;background:#0f1a12}
 .brief .btns .primary{padding:9px 22px}
 @media (max-width:640px){.brief .bbody{grid-template-columns:1fr}.brief .bmap{margin:0 auto}.brief .medals{grid-template-columns:1fr 1fr}.brief .bmode{position:static;display:inline-block;margin-top:8px}}
+/* Daily Round */
+#menu .mtag{font-size:12px;font-weight:600;opacity:.75;margin-left:6px}
+.daily .dholes{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;padding:14px 24px 0}
+.daily .dholes div{display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--line);min-width:0}
+.daily .dholes span{font-size:10px;color:var(--dim)}
+.daily .dholes b{font-size:15px}
+.daily .dholes i{font-style:normal;font-size:9px;color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.daily .dholes .done{opacity:.4}
+.daily .dholes .cur{border-color:var(--lc);box-shadow:0 0 0 1px var(--lc) inset}
+.daily .dstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
+.daily .dstats div,.daily .dscore>div:not(.dsq){display:flex;flex-direction:column;align-items:center;padding:8px 4px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.daily .dstats b{font-size:18px}
+.daily .dstats span,.daily .dscore span{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em}
+.daily .dscore{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px 24px 0}
+.daily .dscore b{font-size:32px;letter-spacing:-.02em}
+.daily .dsq{grid-column:1/-1;text-align:center;font-size:24px;letter-spacing:3px}
+.daily .dtable{margin:4px 0 0!important}
+.daily .dtable th{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:600;text-align:left;padding:4px}
+.daily .dtable th:last-child{text-align:right}
+@media (max-width:640px){.daily .dholes{grid-template-columns:repeat(5,1fr)}.daily .dstats{grid-template-columns:1fr 1fr}.daily .tiles{grid-template-columns:1fr!important}}
 .bigmedal{width:84px;height:84px;font-size:30px;margin:6px auto 10px;display:grid}
 #toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:rgba(0,0,0,.7);font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s}
 #toast.show{opacity:1}

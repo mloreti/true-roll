@@ -9,6 +9,7 @@ import { initDrawInput, nudgeEnd, resetDrawLine } from './drawLine';
 import { toggleMinimap } from './minimap';
 import { briefTest, confirmLeave, fillPracticePanel, nextInTest, randomBall, showLicenses, showMenu, startPractice } from './sessions';
 import { drawSubmit, replay, showIdeal } from './shot';
+import { nextInDaily, openDaily } from './daily';
 import { S, SAVE, persist, terrainCache } from './state';
 import { $, closeModal, modal, openModal, toast } from './ui';
 import { loadGreen, setHole } from './world';
@@ -61,7 +62,9 @@ function toggleTools(open = !$('tools').classList.contains('open')) {
 /** Replay the 360° flyover (not while the ball is rolling). */
 function flyover() {
   if (S.phase === 'rolling' || S.phase === 'drawing') return;
-  startFlyover(S.ctx === 'test' ? S.test.name : S.T.def.name, S.ctx === 'test' ? `${S.lic.name} Card · Test ${S.test.id}` : 'Practice');
+  if (S.ctx === 'test') startFlyover(S.test.name, `${S.lic.name} Card · Test ${S.test.id}`);
+  else if (S.ctx === 'daily') startFlyover(`Hole ${S.daily.idx + 1}`, `Daily #${S.daily.R.day} · ${S.T.def.name}`);
+  else startFlyover(S.T.def.name, 'Practice');
 }
 
 export function initInput() {
@@ -96,7 +99,7 @@ window.addEventListener('keydown', e => {
   if (k === 'Escape') { if (S.placing) { S.placing = null; updateBottom(); } else confirmLeave(); return; }
   if (k === 'Enter') {
     e.preventDefault();
-    if (S.phase === 'result') { if (S.ctx === 'test') nextInTest(); else { S.ball = { ...S.last.from }; setupPutt({ keepCam: false }); } }
+    if (S.phase === 'result') { if (S.ctx === 'test') nextInTest(); else if (S.ctx === 'daily') nextInDaily(); else { S.ball = { ...S.last.from }; setupPutt({ keepCam: false }); } }
     else if (S.mode === 'draw') drawSubmit();
     return;
   }
@@ -141,7 +144,7 @@ $('btnFly').onclick = e => { (e.currentTarget as HTMLElement).blur(); if (COMPAC
 document.querySelectorAll<HTMLElement>('[data-aid]').forEach(b => b.onclick = () => toggleAid(b.dataset.aid));
 $('result').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
-  if (a === 'next') nextInTest();
+  if (a === 'next') { if (S.ctx === 'daily') nextInDaily(); else nextInTest(); }
   else if (a === 'again') { S.ball = { ...S.last.from }; setupPutt(); }
   else if (a === 'putout') { setupPutt(); }
   else if (a === 'new') { randomBall(); setupPutt(); }
@@ -151,6 +154,7 @@ $('result').addEventListener('click', e => {
 $('mLicense').onclick = showLicenses;
 $('licBack').onclick = showMenu;
 $('mPractice').onclick = startPractice;
+$('mDaily').onclick = openDaily;
 $('licGrid').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target as HTMLElement).dataset.test) (e.target as HTMLElement).click(); });
 $('licGrid').addEventListener('click', e => { const t = e.target.closest('[data-test]'); if (!t) return; const L = LICENSES[+t.dataset.lic]; briefTest(L, L.tests.find(x => x.id === t.dataset.test)); });
 $('mHow').onclick = () => openModal(`<h2>How it works</h2>
