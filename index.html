@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="True Roll">
+<title>True Roll — Putting Lab</title>
+<meta name="theme-color" content="#0b120d">
+<meta name="description" content="A physics-based putting simulator in the browser. Read greens, draw the break, and earn your tour cards.">
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="drawHandles" class="hidden"></div>
+
+<!-- ===== In-game HUD ===== -->
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <button id="btnMenu" class="panel" title="Menu (Esc)" style="padding:9px 13px;font-size:16px">☰</button>
+    <div id="titleBox" class="panel"><div class="t" id="hudTitle"></div><div class="s" id="hudSub"></div></div>
+    <div id="progress" class="panel"></div>
+    <button id="practiceToggle" class="hidden">⚙ <span class="lgOnly">Practice setup</span><span class="smOnly">Setup</span></button>
+    <button id="btnTools" class="panel" title="Camera views and green-reading aids">👁 Views</button>
+  </div>
+  <div id="info" class="panel"></div>
+  <div id="tools" class="panel">
+    <div class="lbl">View</div>
+    <div class="grp">
+      <button data-view="address" title="Address view (A)">Address <kbd>A</kbd></button>
+      <button data-view="crouch" title="Crouch behind the ball (K)">Crouch <kbd>K</kbd></button>
+      <button data-view="hole" title="View from behind the hole (V)">From Hole <kbd>V</kbd></button>
+      <button data-view="side" title="From the low side (L)">Low Side <kbd>L</kbd></button>
+      <button data-view="top" title="Overhead (O)">Overhead <kbd>O</kbd></button>
+      <button data-view="ball" title="Ball cam (B)">Ball Cam <kbd>B</kbd></button>
+    </div>
+    <button id="btnFly" title="360° flyover of the green (P)" style="width:100%">360° Flyover <kbd>P</kbd></button>
+    <div class="lbl">Green reading</div>
+    <div class="grp">
+      <button data-aid="dots" title="Flowing water dots (D)">Flow</button>
+      <button data-aid="heat" title="Slope heat map (H)">Heat</button>
+      <button data-aid="contours" title="Contour lines, 1 in interval (C)">Contours</button>
+      <button data-aid="tint" title="Height tint: blue where the green is below the hole, orange above it (T)">Tint</button>
+      <button data-aid="grid" title="Putting grid draped on the green, 2 ft squares aligned to your line. Lines are tinted by height relative to the hole: blue = below, orange = above (G)">Grid</button>
+      <button data-aid="flag" title="Flagstick in/out (F)">Flag</button>
+    </div>
+    <button data-aid="shade" id="btnShade" title="Hill-shading: exaggerates light and shadow on slopes (S)" style="width:100%">Shading: Enhanced</button>
+    <button data-aid="relief" id="btnRelief" title="Exaggerate the green's elevation so you can see the contours (E). Physics is unchanged." style="width:100%">Relief: 2× (default)</button>
+    <div id="heatLegend" class="small hidden" style="font-size:10px;line-height:1.3">
+      <div style="height:8px;border-radius:3px;background:linear-gradient(90deg,#2659f2,#1ad966,#ffe626,#ff5a1a,#d91a73)"></div>
+      <div style="display:flex;justify-content:space-between"><span>0%</span><span>1</span><span>2</span><span>3</span><span>4%+</span></div>
+    </div>
+  </div>
+  <div id="cine" class="hidden"><div id="cineTag"></div><div id="cineName"></div><div id="cineSkip"><span class="keysOnly">Press any key or click to skip</span><span class="touchOnly">Tap to skip</span></div></div>
+  <div id="mmWrap" class="panel hidden"><canvas id="minimap" title="Minimap: click or press M to enlarge"></canvas></div>
+  <div id="bottom">
+    <div id="hint" class="panel"></div>
+    <div id="meter" class="panel hidden">
+      <div id="powRow">
+        <div id="powWrap"><input id="pow" type="range" min="0" max="1000" step="1" aria-label="Putt power"><div id="meterTicks"></div></div>
+        <button id="btnHit" class="primary">Putt <kbd>Space</kbd></button>
+      </div>
+      <div id="meterLabel"><span>Power <b id="powVal" class="mono"></b> <span class="dim">flat-green feet</span></span><span class="keysOnly">▲ = hole distance · <kbd>↑</kbd><kbd>↓</kbd> adjust (<kbd>Shift</kbd> fine)</span>
+        <span class="nudges touchOnly"><span>Aim</span><button data-rep="aimL" aria-label="Aim left">◀</button><button data-rep="aimR" aria-label="Aim right">▶</button><span>Power</span><button data-rep="powD" aria-label="Less power">−</button><button data-rep="powU" aria-label="More power">+</button></span></div>
+    </div>
+    <div id="drawBar" class="panel hidden">
+      <button id="btnClear">Clear <kbd>⌫</kbd></button>
+      <span class="nudges touchOnly"><span>End</span><button data-rep="endS" aria-label="Shorter (3 inches)">− 3″</button><button data-rep="endL" aria-label="Longer (3 inches)">+ 3″</button><button data-rep="endLeft" aria-label="Left (1 inch)">◀</button><button data-rep="endRight" aria-label="Right (1 inch)">▶</button></span>
+      <button id="btnSubmit" class="primary" disabled>Putt it <kbd>Enter</kbd></button>
+    </div>
+  </div>
+  <div id="result" class="panel hidden"></div>
+  <div id="practice" class="panel hidden">
+    <div class="phead"><h4>Practice</h4><button id="practiceClose" class="x" title="Hide panel">✕</button></div>
+    <div class="seg"><button data-pmode="strike">Stroke</button><button data-pmode="draw">Draw the break</button></div>
+    <div class="pgrid">
+      <label for="pGreen">Green</label><select id="pGreen"></select>
+      <label for="pPin">Hole</label><div class="pair"><select id="pPin"></select><button id="pPlaceHole" title="Click the green to cut a new hole">Cut new</button></div>
+      <label>Ball</label><div class="pair"><button id="pRandom" title="Random ball position within the distance range">Random</button><button id="pPlaceBall" title="Click the green to place the ball">Place</button></div>
+      <label for="pMin" title="Distance range for random putts">Range</label><div class="range"><input id="pMin" type="number" value="6" min="2" max="80"> – <input id="pMax" type="number" value="30" min="3" max="90"> ft</div>
+    </div>
+    <div class="pgrid sep">
+      <label for="pStimp">Stimp</label><div class="pair"><input id="pStimp" type="range" min="7" max="15" step="0.5"><span id="pStimpV" class="mono val"></span></div>
+      <label for="pNoise">Surface</label><select id="pNoise"><option value="0">Perfect</option><option value="0.010">Tour morning</option><option value="0.022">Afternoon (spike marks)</option></select>
+    </div>
+    <button id="pIdeal" class="wide">Show ideal line <kbd>I</kbd></button>
+    <details class="imp"><summary>Import a real green</summary>
+      <div class="small">Grayscale heightmap (PNG/JPG) or JSON grid. See the README for survey/LiDAR data.</div>
+      <div class="range">Size <input id="pW" type="number" value="32" min="8" max="80"> m · Relief <input id="pRel" type="number" value="0.8" step="0.1" min="0.05" max="5"> m</div>
+      <input id="pFile" type="file" accept=".png,.jpg,.jpeg,.json">
+    </details>
+  </div>
+</div>
+
+<!-- ===== Screens ===== -->
+<div id="menu" class="screen">
+  <div class="logo">TRUE<em>ROLL</em></div>
+  <div class="tag">A physics-first putting lab. Read real-world green architecture, predict the break, control your pace — and earn your way from Amateur to Major Champion.</div>
+  <div class="mbtn">
+    <button class="primary" id="mLicense">Tour Cards</button>
+    <button id="mPractice">Practice Green</button>
+    <button id="mHow">How it works</button>
+    <button id="mSettings">Settings</button>
+  </div>
+  <div id="loading">Loading greens…</div>
+</div>
+<div id="licenses" class="screen hidden">
+  <div class="hdr"><button id="licBack">← Back</button><h1>Tour Cards</h1><div id="licSummary"></div></div>
+  <div class="licgrid" id="licGrid"></div>
+</div>
+<div id="modal" class="hidden"><div class="box panel" id="modalBox"></div></div>
+<div id="toast"></div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "true-roll",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Physics-first putting simulator (three.js + Vite)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.170.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
