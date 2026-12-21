@@ -87,6 +87,11 @@ function statTiles() {
 }
 
 /** Menu button label: today's number, or today's score once played. */
+export function dailySummary() {
+  const day = dayNumber(), r = store()[day], s = stats();
+  return { day, date: dateText(dateOf(day), true), state: r?.done ? 'done' : r?.holes.length || r?.cur ? 'progress' : 'new', hole: (r?.holes.length ?? 0) + 1, holes: HOLES,
+    sg: r ? sgOf(r.holes) : 0, squares: r ? r.holes.map(square).join('') : '', streak: s.streak, played: s.played, best: s.best };
+}
 export function dailyMenuTag() {
   const day = dayNumber(), r = store()[day];
   return r?.done ? `#${day} · ✓ ${fmtSG(sgOf(r.holes))}` : r?.holes.length || r?.cur ? `#${day} · hole ${r.holes.length + 1}` : `#${day}`;

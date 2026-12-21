@@ -20,6 +20,8 @@ export interface Terrain {
   bunkers: Bunker[]; bunkerQ: HFn; bound: number; radiusAt(th: number): number; grain: GreenDef['grain'] | null;
   /** Real greens: distance fields on a square grid (x0..x0+size): signed distance to the green edge (m) and bunker q. */
   zoneGrid?: { n: number; x0: number; size: number; edge: Float32Array; bq: Float32Array };
+  /** Grain that varies across the surface (lesson greens); overrides `grain` when set. */
+  grainAt?: (x: number, z: number) => { x: number; z: number; s: number } | null;
 }
 
 // ---------- height-field building blocks (metres) ----------

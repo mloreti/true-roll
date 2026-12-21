@@ -69,8 +69,15 @@
       <span class="nudges touchOnly"><span>End</span><button data-rep="endS" aria-label="Shorter (3 inches)">− 3″</button><button data-rep="endL" aria-label="Longer (3 inches)">+ 3″</button><button data-rep="endLeft" aria-label="Left (1 inch)">◀</button><button data-rep="endRight" aria-label="Right (1 inch)">▶</button></span>
       <button id="btnSubmit" class="primary" disabled>Putt it <kbd>Enter</kbd></button>
     </div>
+    <div id="readBar" class="panel hidden">
+      <div><span id="rbQ"></span> <span id="rbKeys" class="keysOnly small">Click the green or <kbd>←</kbd><kbd>→</kbd> (<kbd>Shift</kbd> fine).</span></div>
+      <div id="rbSlider"><span>◀ Left</span><input id="rbAim" type="range" min="-48" max="48" step="0.5" value="0" aria-label="Aim point, inches left or right of the hole"><span>Right ▶</span></div>
+      <div id="rbFoot"><span id="rbVal" class="mono"></span><button id="rbLock" class="primary">Lock in read <kbd>Enter</kbd></button></div>
+    </div>
   </div>
   <div id="result" class="panel hidden"></div>
+  <div id="lessonPanel" class="panel hidden"></div>
+  <div id="lessonLabels"></div>
   <div id="practice" class="panel hidden">
     <div class="phead"><h4>Practice</h4><button id="practiceClose" class="x" title="Hide panel">✕</button></div>
     <div class="seg"><button data-pmode="strike">Stroke</button><button data-pmode="draw">Draw the break</button></div>
@@ -96,15 +103,12 @@
 
 <!-- ===== Screens ===== -->
 <div id="menu" class="screen">
-  <div class="logo">TRUE<em>ROLL</em></div>
-  <div class="tag">A physics-first putting lab. Read real-world green architecture, predict the break, control your pace — and earn your way from Amateur to Major Champion.</div>
-  <div class="mbtn">
-    <button class="primary" id="mDaily">Daily Round <span id="mDailyTag" class="mtag"></span></button>
-    <button id="mLicense">Tour Cards</button>
-    <button id="mPractice">Practice Green</button>
-    <button id="mHow">How it works</button>
-    <button id="mSettings">Settings</button>
-  </div>
+  <header class="mtop">
+    <div class="logo">TRUE<em>ROLL</em></div>
+    <nav id="mTabs"><kbd class="keysOnly">Q</kbd><button data-tab="play">Play</button><button data-tab="train">Train</button><button data-tab="career">Career</button><kbd class="keysOnly">E</kbd></nav>
+    <div class="micons"><button id="mHow" title="How it works" aria-label="How it works">?</button><button id="mSettings" title="Settings" aria-label="Settings">⚙</button></div>
+  </header>
+  <main id="menuBody"></main>
   <div id="loading">Loading greens…</div>
 </div>
 <div id="licenses" class="screen hidden">

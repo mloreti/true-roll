@@ -25,7 +25,7 @@ function place() {
 
 export function updateMinimap() {
   const wrap = $('mmWrap');
-  if (S.screen !== 'game' || !S.T) { wrap.classList.add('hidden'); return; }
+  if (S.screen !== 'game' || !S.T || S.ctx === 'lesson') { wrap.classList.add('hidden'); return; }
   wrap.classList.remove('hidden');
   if (frameN++ % 30 === 0) place();
   const cv = $('minimap') as HTMLCanvasElement, css = SIZES[big], dpr = Math.min(2, devicePixelRatio || 1), N = Math.round(css * dpr);

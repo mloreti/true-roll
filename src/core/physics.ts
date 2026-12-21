@@ -89,9 +89,10 @@ export function simulate(T: Terrain, o: SimOpts): SimResult {
       } else {
         ax *= 5 / 7; az *= 5 / 7;
         let res = aR * (zn === 0 ? 1 : zn === 1 ? 3.2 : 9);
-        if (grain && zn === 0) {
-          ax += grain.x * grain.s * 0.03; az += grain.z * grain.s * 0.03;
-          if (sp > 1e-4) res *= 1 - 0.08 * grain.s * (vx * grain.x + vz * grain.z) / sp;
+        const gr = T.grainAt ? T.grainAt(x, z) : grain;
+        if (gr && zn === 0) {
+          ax += gr.x * gr.s * 0.03; az += gr.z * gr.s * 0.03;
+          if (sp > 1e-4) res *= 1 - 0.08 * gr.s * (vx * gr.x + vz * gr.z) / sp;
         }
         if (noise > 0 && zn === 0 && sp > 1e-4) {
           nDist += sp * dt; if (nDist > 0.05) { nDist = 0; nAcc = gaussRand(rng); }

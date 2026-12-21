@@ -9,7 +9,11 @@ import { trees } from '../render/trees';
 
 export function loadGreen(key) {
   if (S.greenKey === key && S.T && hasTerrainMesh()) return;
-  S.greenKey = key; S.T = terrainFor(key);
+  useTerrain(key, terrainFor(key));
+}
+/** Show a terrain that isn't in the green list (lesson greens). */
+export function useTerrain(key: string, T) {
+  S.greenKey = key; S.T = T;
   buildTerrainMeshes(S.T); trees.place(S.T); buildGradCache(S.T);
   for (let i = 0; i < DOTS; i++) { spawnDot(i, S.T); dotAge[i] = Math.random() * dotLife[i]; }
 }

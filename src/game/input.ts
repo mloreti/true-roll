@@ -7,10 +7,12 @@ import { setupPutt, updateAimVisual, updateBottom, updateInfo } from './hud';
 import { meterPress, nudgePower, setPowerFrac } from './meter';
 import { initDrawInput, nudgeEnd, resetDrawLine } from './drawLine';
 import { toggleMinimap } from './minimap';
-import { briefTest, confirmLeave, fillPracticePanel, nextInTest, randomBall, showLicenses, showMenu, startPractice } from './sessions';
+import { briefTest, confirmLeave, fillPracticePanel, nextInTest, randomBall, showMenu } from './sessions';
 import { drawSubmit, replay, showIdeal } from './shot';
-import { nextInDaily, openDaily } from './daily';
+import { nextInDaily } from './daily';
 import { ensureGreen } from './realGreens';
+import { lessonKey } from './lessons';
+import { readLabClick, readLabEnter, readLabNudge, readLabSlider } from './readLab';
 import { S, SAVE, persist, terrainCache } from './state';
 import { $, closeModal, modal, openModal, toast } from './ui';
 import { loadGreen, setHole } from './world';
@@ -62,8 +64,9 @@ function toggleTools(open = !$('tools').classList.contains('open')) {
 }
 /** Replay the 360° flyover (not while the ball is rolling). */
 function flyover() {
-  if (S.phase === 'rolling' || S.phase === 'drawing') return;
+  if (S.phase === 'rolling' || S.phase === 'drawing' || S.ctx === 'lesson') return;
   if (S.ctx === 'test') startFlyover(S.test.name, `${S.lic.name} Card · Test ${S.test.id}`);
+  else if (S.ctx === 'read') startFlyover(S.T.def.name, 'Read Lab');
   else if (S.ctx === 'daily') startFlyover(`Hole ${S.daily.idx + 1}`, `Daily #${S.daily.R.day} · ${S.T.def.name}`);
   else startFlyover(S.T.def.name, 'Practice');
 }
@@ -88,6 +91,7 @@ window.addEventListener('pointerup', e => {
     if (S.placing === 'ball') { S.ball = g; } else { S.pinName = 'Custom'; setHole(g); fillPracticePanel(); }
     S.placing = null; S.ideal = null; setupPutt(); return;
   }
+  if (S.phase === 'read') { readLabClick(g); return; }
   if (S.mode === 'strike' && S.phase === 'aim') { S.aimAngle = Math.atan2(g.z - S.ball.z, g.x - S.ball.x); updateAimVisual(); updateBottom(); }
 });
 window.addEventListener('keydown', e => {
@@ -96,6 +100,11 @@ window.addEventListener('keydown', e => {
   if (S.screen !== 'game') return;
   if (cam.intro) { e.preventDefault(); endFlyover(true); return; }
   const k = e.key;
+  if (S.ctx === 'lesson' && lessonKey(k)) { e.preventDefault(); return; }
+  if (S.ctx === 'read') {
+    if (k === 'Enter') { e.preventDefault(); readLabEnter(); return; }
+    if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); readLabNudge(k === 'ArrowLeft' ? -1 : 1, e.shiftKey); return; }
+  }
   if (k === ' ') { e.preventDefault(); if (S.mode === 'strike' || S.phase === 'rolling') meterPress(); return; }
   if (k === 'Escape') { if (S.placing) { S.placing = null; updateBottom(); } else confirmLeave(); return; }
   if (k === 'Enter') {
@@ -128,7 +137,7 @@ window.addEventListener('keydown', e => {
   if (lk === 'd') toggleAid('dots'); else if (lk === 'h') toggleAid('heat'); else if (lk === 'c') toggleAid('contours'); else if (lk === 'g') toggleAid('grid'); else if (lk === 't') toggleAid('tint'); else if (lk === 'f') toggleAid('flag'); else if (lk === 'e') toggleAid('relief'); else if (lk === 's') toggleAid('shade');
   else if (lk === 'i' && S.ctx === 'practice') showIdeal();
   else if (lk === 'n' && S.ctx === 'practice' && S.phase !== 'rolling') { randomBall(); setupPutt(); }
-  else if (lk === 'r' && S.phase === 'result') replay();
+  else if (lk === 'r' && S.phase === 'result' && S.ctx !== 'read') replay();
 });
 // UI wiring
 $('btnMenu').onclick = confirmLeave;
@@ -152,10 +161,10 @@ $('result').addEventListener('click', e => {
   else if (a === 'ideal') showIdeal();
   else if (a === 'replay') replay();
 });
-$('mLicense').onclick = showLicenses;
 $('licBack').onclick = showMenu;
-$('mPractice').onclick = startPractice;
-$('mDaily').onclick = openDaily;
+$('rbAim').addEventListener('input', e => readLabSlider(+(e.target as HTMLInputElement).value));
+$('rbAim').addEventListener('change', e => (e.target as HTMLElement).blur());
+$('rbLock').onclick = e => { (e.currentTarget as HTMLElement).blur(); readLabEnter(); };
 $('licGrid').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target as HTMLElement).dataset.test) (e.target as HTMLElement).click(); });
 $('licGrid').addEventListener('click', e => { const t = e.target.closest('[data-test]'); if (!t) return; const L = LICENSES[+t.dataset.lic]; briefTest(L, L.tests.find(x => x.id === t.dataset.test)); });
 $('mHow').onclick = () => openModal(`<h2>How it works</h2>

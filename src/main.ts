@@ -4,7 +4,7 @@ import './device';
 import { clamp, simulate, solveIdeal, GREENS, LICENSES } from './core';
 import { initInput } from './game/input';
 import { menuScene } from './game/sessions';
-import { refreshMenuTag } from './game/daily';
+import { renderMenu } from './game/menu';
 import { loadRealIndex } from './game/realGreens';
 import { loadGreen } from './game/world';
 import { $ } from './game/ui';
@@ -15,6 +15,7 @@ import { updateDrawHandles } from './game/drawLine';
 import { initMinimap, updateMinimap } from './game/minimap';
 import { updateAnim } from './game/shot';
 import { updateViewOffset } from './game/viewOffset';
+import { updateLesson } from './game/lessons';
 import { S, SAVE } from './game/state';
 import { updateDots } from './render/dots';
 import { SC, VH, camera, controls, sun, sunDir } from './render/engine';
@@ -30,7 +31,7 @@ function frame(now: number) {
     menuAng += dt * 0.05; const R = S.T.bound * 1.25;
     camera.position.set(Math.sin(menuAng) * R, 4.5 + Math.sin(menuAng * 0.7), Math.cos(menuAng) * R); controls.target.set(0, 0, 0); cam.tween = null;
   }
-  updateCam(dt); updateMeter(now); updateAnim(dt); updateDots(dt); updateFlag(now); updateBlob();
+  updateCam(dt); updateMeter(now); updateAnim(dt); updateLesson(dt); updateDots(dt); updateFlag(now); updateBlob();
   controls.update();
   if (S.T) { const gy = VH(S.T, camera.position.x, camera.position.z) + 0.1; if (camera.position.y < gy) camera.position.y = gy; }
   const tgt = controls.target;
@@ -42,7 +43,7 @@ function frame(now: number) {
 
 initInput(); initMinimap();
 setPostFX(SAVE.settings.gfx !== 'standard');
-loadGreen('practice'); menuScene(); refreshMenuTag(); loadRealIndex();
+loadGreen('practice'); menuScene(); renderMenu(); loadRealIndex().then(() => { if (S.screen === 'menu') renderMenu(); });
 $('loading').textContent = 'Ready · progress saves in this browser';
 requestAnimationFrame(frame);
 // Photo textures and the HDRI sky stream in after the first frame; procedural fallbacks stay if they fail.
