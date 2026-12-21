@@ -1,5 +1,6 @@
 // Practice and tour-card test sessions, the Tour Cards screen and menus.
-import { FT, GREENS, LICENSES, METRICS, ballFromSpec } from '../core';
+import { FT, GREENS, LICENSES, METRICS, TEMPLATE_KEYS, ballFromSpec } from '../core';
+import { REAL, loadRealIndex } from './realGreens';
 import { SHADES, applyAids, setRelief, shade } from './aids';
 import { fmtFI } from './format';
 import { startFlyover } from './camera';
@@ -25,7 +26,7 @@ export function startPractice() {
   S.stimp = S.stimp || 11; S.noise = +$('pNoise').value;
   enterGame();
   loadGreen(S.greenKey);
-  fillPracticePanel();
+  fillPracticePanel(); loadRealIndex().then(() => { if (S.ctx === 'practice') fillPracticePanel(); });
   const pins = S.T.def.pins, pn = pins[S.pinName] ? S.pinName : Object.keys(pins)[0]; S.pinName = pn;
   setHole({ x: pins[pn][0], z: pins[pn][1] });
   randomBall();
@@ -41,7 +42,12 @@ export function randomBall() {
   S.ball = { x: S.hole.x, z: S.hole.z + 2 };
 }
 export function fillPracticePanel() {
-  const gs = $('pGreen'); gs.innerHTML = Object.entries(GREENS).map(([k, g]) => `<option value="${k}" ${k === S.greenKey ? 'selected' : ''}>${g.name}</option>`).join('');
+  const opt = (k: string, label: string) => `<option value="${k}" ${k === S.greenKey ? 'selected' : ''}>${label}</option>`;
+  const tpl = TEMPLATE_KEYS.concat(GREENS.custom ? ['custom'] : []).map(k => opt(k, GREENS[k].name)).join('');
+  const real = REAL.courses.map(c => `<optgroup label="${c.name} · ${c.place}">${c.greens.map(g => opt(g.id, `${c.name} · ${g.hole}`)).join('')}</optgroup>`).join('');
+  $('pGreen').innerHTML = `<optgroup label="Template greens">${tpl}</optgroup>${real}`;
+  const r = S.T.def.real;
+  $('pSource').innerHTML = r ? `Real green · ${r.source}. Outline © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.` : REAL.courses.length ? `${REAL.courses.reduce((a, c) => a + c.greens.length, 0)} real greens from lidar surveys are in the list.` : '';
   const ps = $('pPin'); ps.innerHTML = Object.keys(S.T.def.pins).map(p => `<option ${p === S.pinName ? 'selected' : ''}>${p}</option>`).join('') + (S.pinName === 'Custom' ? '<option selected>Custom</option>' : '');
   $('pStimp').value = S.stimp; $('pStimpV').textContent = S.stimp.toFixed(1);
   document.querySelectorAll<HTMLElement>('[data-pmode]').forEach(b => b.classList.toggle('on', b.dataset.pmode === S.mode));

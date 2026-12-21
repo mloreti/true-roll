@@ -38,7 +38,18 @@ public/       textures/ (grass + sand photo maps) and sky/ (HDRI), copied as-is
 - Bermuda grain (extra lateral acceleration + direction-dependent speed) and optional random imperfections.
 
 ## Greens
-These are modelled on classic architecture templates (Redan, Biarritz, Punchbowl, Double Plateau, crowned turtleback, two-tier Bermuda). They are not surveys of specific courses. Hole locations sit on 1–3% slopes.
+The template greens are modelled on classic architecture templates (Redan, Biarritz, Punchbowl, Double Plateau, crowned turtleback, two-tier Bermuda). Hole locations sit on 1–3% slopes. The Daily Round uses only these.
+
+### Real greens
+Practice also lists real greens surveyed by airborne lidar: Torrey Pines South (San Diego), Chambers Bay (Washington) and Amsterdam Old Course (Netherlands). `tools/greens/build.mjs` builds them:
+
+1. Green, bunker and hole outlines come from OpenStreetMap (Overpass API). Each hole line's end picks its green.
+2. A bare-earth elevation crop around each green comes from USGS 3DEP (1 m lidar DEM, US) or AHN4 (0.5 m lidar DTM, Netherlands).
+3. The crop is resampled onto a 0.5 m grid in the green's own frame (approach from the front), lightly smoothed to remove survey noise, and saved with the outline, bunkers and auto-chosen hole locations (≥ 3 m from the edge, slope ≤ 2.5%) to `public/greens/<id>.json`.
+
+Run `NODE_USE_ENV_PROXY=1 node tools/greens/build.mjs [course ...]`; downloads are cached in `tools/greens/.cache`. Add a course to `COURSES` in the script with its OSM location and elevation source. Lidar resolves tiers, ridges, swales and overall tilt to about ±1–2 cm; the finest sub-inch break is below its noise.
+
+Outlines © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL). Elevation: USGS 3D Elevation Program (public domain); AHN4, Rijkswaterstaat (CC0).
 
 ### Importing real green data
 In Practice → *Import real green*:

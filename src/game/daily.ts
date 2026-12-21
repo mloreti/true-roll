@@ -1,6 +1,6 @@
 // Daily Round: one 9-hole putting round per calendar day, identical for every player (seeded by the date),
 // scored in strokes gained against the PGA Tour putting baseline. Results are shareable, Wordle-style.
-import { FT, GREENS, type Pt } from '../core';
+import { FT, GREENS, TEMPLATE_KEYS, type Pt } from '../core';
 import { applyAids } from './aids';
 import { startFlyover } from './camera';
 import { fmtFI } from './format';
@@ -43,7 +43,7 @@ const BANDS = [[3, 6], [4, 8], [6, 10], [8, 13], [12, 18], [15, 24], [22, 32], [
 const roundCache: Record<number, DailyRound> = {};
 export function roundFor(day: number): DailyRound {
   if (roundCache[day]) return roundCache[day];
-  const r = rng(day * 2654435761), keys = Object.keys(GREENS).filter(k => k !== 'custom');
+  const r = rng(day * 2654435761), keys = TEMPLATE_KEYS;
   const bands = shuffle(BANDS.slice(), r), used: Record<string, number> = {}, holes: DailyHole[] = [];
   let prev = '';
   for (let i = 0; i < HOLES; i++) {

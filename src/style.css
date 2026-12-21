@@ -82,6 +82,9 @@ body.cine #hud>:not(#cine){opacity:0!important;pointer-events:none!important}
 .legend{display:flex;gap:12px;font-size:12px;color:var(--dim);margin-top:4px}
 .legend span::before{content:"";display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle;background:var(--c)}
 #practice{position:fixed;left:12px;bottom:16px;padding:10px 12px 12px;width:260px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 300px);overflow:auto}
+#practice .psrc{grid-column:1/-1;font-size:11px;color:var(--dim);line-height:1.35;margin:-2px 0 2px}
+#practice .psrc:empty{display:none}
+#practice .psrc a{color:inherit}
 #practice .phead{display:flex;align-items:center;justify-content:space-between}
 #practice h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
 #practice .x{padding:2px 8px;font-size:12px;background:none;border-color:transparent;color:var(--dim)}

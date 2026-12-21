@@ -7,6 +7,7 @@ import { TEX } from './textures';
 export const U = {
   uHole: { value: new THREE.Vector3(0, 0, 1) }, uShape: { value: new THREE.Vector4(10, 10, 0, 0) },
   uHarm: { value: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] },
+  uZone: { value: TEX.noise as THREE.Texture }, uZoneB: { value: new THREE.Vector4(0, 0, 1, 0) },
   uBk: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(999, 999, 1, 1)) }, uBkR: { value: [0, 0, 0, 0] }, uBkN: { value: 0 },
   uDetail: { value: TEX.detail }, uNoise: { value: TEX.noise }, uContour: { value: 0 }, uHeat: { value: 0 }, uStripe: { value: 0.3 }, uVX: { value: view.vx }, uShadeK: { value: 10 }, uTint: { value: 0 }, uGrid: { value: 0 }, uGridO: { value: new THREE.Vector4() }, uSunDir: { value: sunDir.clone() }, uShadeL: { value: new THREE.Vector2(1, 0) },
   // photo textures (photo.ts fills these in; uPhoto switches the shader over once all are loaded)
@@ -17,13 +18,15 @@ export const U = {
 };
 export const FRAG_HEAD = /* glsl */`
 varying vec3 vWPos; varying vec3 vWN;
-uniform vec3 uHole; uniform vec4 uShape; uniform vec3 uHarm[3]; uniform vec4 uBk[4]; uniform float uBkR[4]; uniform int uBkN;
+uniform vec3 uHole; uniform vec4 uShape; uniform sampler2D uZone; uniform vec4 uZoneB; uniform vec3 uHarm[3]; uniform vec4 uBk[4]; uniform float uBkR[4]; uniform int uBkN;
 uniform sampler2D uDetail; uniform sampler2D uNoise; uniform float uContour; uniform float uHeat; uniform float uStripe; uniform float uVX; uniform float uShadeK; uniform vec3 uSunDir; uniform vec2 uShadeL; uniform float uGrid; uniform vec4 uGridO; uniform float uTint;
 uniform float uPhoto; uniform sampler2D uProcN; uniform sampler2D uGrassC; uniform sampler2D uGrassN; uniform vec3 uGrassM; uniform sampler2D uRoughC; uniform sampler2D uRoughN; uniform vec3 uRoughM; uniform sampler2D uSandC; uniform sampler2D uSandN; uniform vec3 uSandM;
-float greenEdge(vec2 p){ float c=cos(uShape.z), s=sin(uShape.z); vec2 l=vec2(p.x*c+p.y*s, -p.x*s+p.y*c);
+// real greens: distance fields in a texture (r = signed distance to the green edge in m, g = bunker q)
+vec2 zoneUV(vec2 p){ return (p-uZoneB.xy)/uZoneB.z; }
+float greenEdge(vec2 p){ if(uZoneB.w>0.5){ vec2 uv=zoneUV(p), c=clamp(uv,0.0,1.0); return textureLod(uZone,c,0.0).r+length((uv-c)*uZoneB.z); } float c=cos(uShape.z), s=sin(uShape.z); vec2 l=vec2(p.x*c+p.y*s, -p.x*s+p.y*c);
   float th=atan(l.y,l.x); float a=uShape.y*cos(th), b=uShape.x*sin(th); float re=uShape.x*uShape.y/sqrt(a*a+b*b);
   float m=1.0; for(int i=0;i<3;i++) m+=uHarm[i].y*cos(uHarm[i].x*th+uHarm[i].z); return length(l)-re*m; }
-float bunkerQ(vec2 p){ float q=99.0; for(int i=0;i<4;i++){ if(i>=uBkN) break; vec4 b=uBk[i]; float c=cos(uBkR[i]), s=sin(uBkR[i]); vec2 d=p-b.xy;
+float bunkerQ(vec2 p){ if(uZoneB.w>0.5){ vec2 uv=zoneUV(p), c=clamp(uv,0.0,1.0); return uv==c ? textureLod(uZone,c,0.0).g : 99.0; } float q=99.0; for(int i=0;i<4;i++){ if(i>=uBkN) break; vec4 b=uBk[i]; float c=cos(uBkR[i]), s=sin(uBkR[i]); vec2 d=p-b.xy;
   float a=d.x*c+d.y*s, t=-d.x*s+d.y*c; q=min(q,length(vec2(a/b.z,t/b.w))); } return q; }
 // Explicit-gradient lookup: safe inside the per-zone branches (implicit derivatives are undefined there).
 vec4 tg(sampler2D t, mat2 M, float s, vec2 o, vec2 p, vec2 dx, vec2 dy){ return textureGrad(t, M*p*s+o, M*dx*s, M*dy*s); }
@@ -169,5 +172,15 @@ export function buildTerrainMeshes(T) {
   U.uBkN.value = Math.min(4, T.bunkers.length);
   for (let i = 0; i < 4; i++) { const b = T.bunkers[i]; if (b) { U.uBk.value[i].set(b.x, b.z, b.rl, b.rw); U.uBkR.value[i] = b.rot; } }
   U.uStripe.value = T.def.stripe || 0;
+  if (U.uZone.value !== TEX.noise) U.uZone.value.dispose();
+  const Z = T.zoneGrid;
+  if (Z) { // half floats filter linearly everywhere WebGL2 runs
+    const d = new Uint16Array(Z.n * Z.n * 4);
+    for (let k = 0; k < Z.n * Z.n; k++) { d[k * 4] = THREE.DataUtils.toHalfFloat(Z.edge[k]); d[k * 4 + 1] = THREE.DataUtils.toHalfFloat(Math.min(Z.bq[k], 60)); }
+    const tex = new THREE.DataTexture(d, Z.n, Z.n, THREE.RGBAFormat, THREE.HalfFloatType);
+    tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.needsUpdate = true;
+    const st = Z.size / (Z.n - 1); // texel centres sit on the grid points
+    U.uZone.value = tex; U.uZoneB.value.set(Z.x0 - st / 2, Z.x0 - st / 2, Z.n * st, 1);
+  } else { U.uZone.value = TEX.noise; U.uZoneB.value.set(0, 0, 1, 0); }
 }
 export const hasTerrainMesh = () => !!innerMesh;

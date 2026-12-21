@@ -10,6 +10,7 @@ import { toggleMinimap } from './minimap';
 import { briefTest, confirmLeave, fillPracticePanel, nextInTest, randomBall, showLicenses, showMenu, startPractice } from './sessions';
 import { drawSubmit, replay, showIdeal } from './shot';
 import { nextInDaily, openDaily } from './daily';
+import { ensureGreen } from './realGreens';
 import { S, SAVE, persist, terrainCache } from './state';
 import { $, closeModal, modal, openModal, toast } from './ui';
 import { loadGreen, setHole } from './world';
@@ -159,7 +160,7 @@ $('licGrid').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.targ
 $('licGrid').addEventListener('click', e => { const t = e.target.closest('[data-test]'); if (!t) return; const L = LICENSES[+t.dataset.lic]; briefTest(L, L.tests.find(x => x.id === t.dataset.test)); });
 $('mHow').onclick = () => openModal(`<h2>How it works</h2>
   <p><b>Physics.</b> The ball is launched off the putter face, <b>skids</b> (sliding friction ${MU_SKID}) until friction spins it up to true roll (it loses ~2/7 of its speed doing so), then <b>rolls</b> with a constant rolling resistance derived from the Stimpmeter reading (ramp exit speed ${STIMP_V0} m/s). On slopes a rolling ball feels 5/7 of the gravity component along the surface. The cup is a true 3-D 4¼″ hole: the edge, wall and bottom are collision surfaces, so lip-outs, horseshoes and side-door drops happen for real — straight at the centre, a ball dropping in can be travelling up to ~1.5 m/s.</p>
-  <p><b>Greens.</b> Each green is modelled on a classic architectural template (Redan, Biarritz, Punchbowl, Double Plateau, crowned turtleback, two-tier Bermuda) with realistic slope magnitudes (1–4% on hole locations) and sub-inch micro-undulation. You can import a real green's height data (PNG heightmap or JSON grid) in Practice.</p>
+  <p><b>Greens.</b> Each green is modelled on a classic architectural template (Redan, Biarritz, Punchbowl, Double Plateau, crowned turtleback, two-tier Bermuda) with realistic slope magnitudes (1–4% on hole locations) and sub-inch micro-undulation. Practice also has real greens from Torrey Pines South, Chambers Bay and Amsterdam Old Course, built from airborne lidar surveys (USGS 3DEP, AHN4) and OpenStreetMap outlines, and you can import your own height data (PNG heightmap or JSON grid).</p>
   <p><b>Stroke mode.</b> Aim with a click or <kbd>←</kbd><kbd>→</kbd>. Set power on the slider (or <kbd>↑</kbd><kbd>↓</kbd>, <kbd>Shift</kbd> for fine steps); it is scaled in flat-green feet, so you choose how far the putt would roll on a flat green, and the gold ▲ marks the hole distance. <kbd>Space</kbd> or <b>Putt</b> makes the stroke.</p>
   <p><b>Draw the break.</b> A line runs from the ball to the hole. Drag anywhere on it to add a bend point, drag points to shape the curve (double-click one to remove it). The line ends where the ball would stop if the hole were covered: move that end point with <kbd>↑</kbd><kbd>↓</kbd> (3″ steps, longer/shorter) and <kbd>←</kbd><kbd>→</kbd> (1″ sideways); <kbd>Shift</kbd> for quarter steps. Your start line and path length define the stroke. You're scored on read accuracy, pace (ideal ≈17″ past) and result, and shown the ideal line.</p>
   ${TOUCH ? '<p><b>On a phone or tablet.</b> Drag with one finger to look around, pinch to zoom, two fingers to pan. Tap the green to aim; ◀ ▶ and − + fine-tune aim and power. In Draw the break, press and hold a point to remove it and move the end point with the End buttons. Tap a rolling ball to fast-forward. Landscape gives the most room.</p>' : ''}
@@ -179,7 +180,11 @@ $('mSettings').onclick = () => {
 };
 // practice panel
 document.querySelectorAll<HTMLElement>('[data-pmode]').forEach(b => b.onclick = () => { S.mode = b.dataset.pmode as 'strike' | 'draw'; fillPracticePanel(); setupPutt({ keepCam: true }); });
-$('pGreen').onchange = e => { loadGreen(e.target.value); const pins = S.T.def.pins; S.pinName = Object.keys(pins)[0]; setHole({ x: pins[S.pinName][0], z: pins[S.pinName][1] }); S.stimp = S.T.def.stimp; randomBall(); fillPracticePanel(); setupPutt(); };
+$('pGreen').onchange = async e => {
+  const key = e.target.value;
+  if (!GREENS[key]) { toast('Loading green…'); try { await ensureGreen(key); } catch { toast('Could not load that green'); fillPracticePanel(); return; } }
+  if (S.ctx !== 'practice') return;
+  loadGreen(key); const pins = S.T.def.pins; S.pinName = Object.keys(pins)[0]; setHole({ x: pins[S.pinName][0], z: pins[S.pinName][1] }); S.stimp = S.T.def.stimp; randomBall(); fillPracticePanel(); setupPutt(); };
 $('pPin').onchange = e => { const p = S.T.def.pins[e.target.value]; if (!p) return; S.pinName = e.target.value; setHole({ x: p[0], z: p[1] }); randomBall(); setupPutt(); };
 $('pStimp').oninput = e => { S.stimp = +e.target.value; $('pStimpV').textContent = S.stimp.toFixed(1); S.ideal = null; clearLines('ideal'); updateInfo(); };
 $('pNoise').onchange = e => { S.noise = +e.target.value; };

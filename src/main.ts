@@ -5,6 +5,7 @@ import { clamp, simulate, solveIdeal, GREENS, LICENSES } from './core';
 import { initInput } from './game/input';
 import { menuScene } from './game/sessions';
 import { refreshMenuTag } from './game/daily';
+import { loadRealIndex } from './game/realGreens';
 import { loadGreen } from './game/world';
 import { $ } from './game/ui';
 import { perfInfo, render, setPostFX, trackFrame } from './render/post';
@@ -41,7 +42,7 @@ function frame(now: number) {
 
 initInput(); initMinimap();
 setPostFX(SAVE.settings.gfx !== 'standard');
-loadGreen('practice'); menuScene(); refreshMenuTag();
+loadGreen('practice'); menuScene(); refreshMenuTag(); loadRealIndex();
 $('loading').textContent = 'Ready · progress saves in this browser';
 requestAnimationFrame(frame);
 // Photo textures and the HDRI sky stream in after the first frame; procedural fallbacks stay if they fail.

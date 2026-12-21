@@ -1,0 +1,254 @@
+{
+ "courses": [
+  {
+   "key": "torrey-south",
+   "name": "Torrey Pines South",
+   "place": "San Diego, California",
+   "source": "USGS 3DEP 1 m lidar DEM (2024)",
+   "greens": [
+    {
+     "id": "torrey-south-01",
+     "hole": 1,
+     "area": 431
+    },
+    {
+     "id": "torrey-south-02",
+     "hole": 2,
+     "area": 460
+    },
+    {
+     "id": "torrey-south-03",
+     "hole": 3,
+     "area": 435
+    },
+    {
+     "id": "torrey-south-04",
+     "hole": 4,
+     "area": 452
+    },
+    {
+     "id": "torrey-south-05",
+     "hole": 5,
+     "area": 404
+    },
+    {
+     "id": "torrey-south-06",
+     "hole": 6,
+     "area": 475
+    },
+    {
+     "id": "torrey-south-07",
+     "hole": 7,
+     "area": 507
+    },
+    {
+     "id": "torrey-south-08",
+     "hole": 8,
+     "area": 459
+    },
+    {
+     "id": "torrey-south-09",
+     "hole": 9,
+     "area": 389
+    },
+    {
+     "id": "torrey-south-10",
+     "hole": 10,
+     "area": 473
+    },
+    {
+     "id": "torrey-south-11",
+     "hole": 11,
+     "area": 447
+    },
+    {
+     "id": "torrey-south-12",
+     "hole": 12,
+     "area": 571
+    },
+    {
+     "id": "torrey-south-13",
+     "hole": 13,
+     "area": 513
+    },
+    {
+     "id": "torrey-south-14",
+     "hole": 14,
+     "area": 481
+    },
+    {
+     "id": "torrey-south-15",
+     "hole": 15,
+     "area": 419
+    },
+    {
+     "id": "torrey-south-16",
+     "hole": 16,
+     "area": 419
+    },
+    {
+     "id": "torrey-south-17",
+     "hole": 17,
+     "area": 469
+    },
+    {
+     "id": "torrey-south-18",
+     "hole": 18,
+     "area": 553
+    }
+   ]
+  },
+  {
+   "key": "chambers-bay",
+   "name": "Chambers Bay",
+   "place": "University Place, Washington",
+   "source": "USGS 3DEP 1 m lidar DEM (2020)",
+   "greens": [
+    {
+     "id": "chambers-bay-01",
+     "hole": 1,
+     "area": 879
+    },
+    {
+     "id": "chambers-bay-02",
+     "hole": 2,
+     "area": 655
+    },
+    {
+     "id": "chambers-bay-03",
+     "hole": 3,
+     "area": 533
+    },
+    {
+     "id": "chambers-bay-04",
+     "hole": 4,
+     "area": 994
+    },
+    {
+     "id": "chambers-bay-05",
+     "hole": 5,
+     "area": 843
+    },
+    {
+     "id": "chambers-bay-06",
+     "hole": 6,
+     "area": 655
+    },
+    {
+     "id": "chambers-bay-07",
+     "hole": 7,
+     "area": 878
+    },
+    {
+     "id": "chambers-bay-08",
+     "hole": 8,
+     "area": 803
+    },
+    {
+     "id": "chambers-bay-09",
+     "hole": 9,
+     "area": 759
+    },
+    {
+     "id": "chambers-bay-10",
+     "hole": 10,
+     "area": 570
+    },
+    {
+     "id": "chambers-bay-11",
+     "hole": 11,
+     "area": 635
+    },
+    {
+     "id": "chambers-bay-12",
+     "hole": 12,
+     "area": 1100
+    },
+    {
+     "id": "chambers-bay-13",
+     "hole": 13,
+     "area": 850
+    },
+    {
+     "id": "chambers-bay-14",
+     "hole": 14,
+     "area": 822
+    },
+    {
+     "id": "chambers-bay-15",
+     "hole": 15,
+     "area": 459
+    },
+    {
+     "id": "chambers-bay-16",
+     "hole": 16,
+     "area": 484
+    },
+    {
+     "id": "chambers-bay-17",
+     "hole": 17,
+     "area": 683
+    },
+    {
+     "id": "chambers-bay-18",
+     "hole": 18,
+     "area": 1007
+    }
+   ]
+  },
+  {
+   "key": "amsterdam-old",
+   "name": "Amsterdam Old Course",
+   "place": "Amsterdam, Netherlands",
+   "source": "AHN4 0.5 m lidar DTM (Netherlands)",
+   "greens": [
+    {
+     "id": "amsterdam-old-01",
+     "hole": 1,
+     "area": 535
+    },
+    {
+     "id": "amsterdam-old-02",
+     "hole": 2,
+     "area": 439
+    },
+    {
+     "id": "amsterdam-old-03",
+     "hole": 3,
+     "area": 433
+    },
+    {
+     "id": "amsterdam-old-04",
+     "hole": 4,
+     "area": 404
+    },
+    {
+     "id": "amsterdam-old-05",
+     "hole": 5,
+     "area": 379
+    },
+    {
+     "id": "amsterdam-old-06",
+     "hole": 6,
+     "area": 406
+    },
+    {
+     "id": "amsterdam-old-07",
+     "hole": 7,
+     "area": 337
+    },
+    {
+     "id": "amsterdam-old-08",
+     "hole": 8,
+     "area": 430
+    },
+    {
+     "id": "amsterdam-old-09",
+     "hole": 9,
+     "area": 391
+    }
+   ]
+  }
+ ],
+ "attribution": "Green, bunker and hole outlines © OpenStreetMap contributors (ODbL). Elevation: USGS 3D Elevation Program (public domain); AHN4, Rijkswaterstaat (CC0)."
+}

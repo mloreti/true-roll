@@ -11,11 +11,15 @@ export interface GreenDef {
   bunkers: number[][];
   h: HFn;
   pins: Record<string, number[]>;
+  /** Real greens: outlines in local metres (from OpenStreetMap), built by tools/greens. */
+  real?: { id: string; course: string; place: string; hole: number; source: string; half: number; outline: number[][]; bunkers: number[][][] };
 }
 export interface Bunker { x: number; z: number; rl: number; rw: number; rot: number; c: number; s: number }
 export interface Terrain {
   def: GreenDef; h: HFn; grad(x: number, z: number): [number, number]; edge: HFn; zone(x: number, z: number): number;
   bunkers: Bunker[]; bunkerQ: HFn; bound: number; radiusAt(th: number): number; grain: GreenDef['grain'] | null;
+  /** Real greens: distance fields on a square grid (x0..x0+size): signed distance to the green edge (m) and bunker q. */
+  zoneGrid?: { n: number; x0: number; size: number; edge: Float32Array; bq: Float32Array };
 }
 
 // ---------- height-field building blocks (metres) ----------
@@ -91,6 +95,8 @@ export function makeGreens(): Record<string, GreenDef> {
   };
 }
 export const GREENS = makeGreens();
+/** The hand-built template greens (the Daily Round draws only from these, so past rounds never change). */
+export const TEMPLATE_KEYS = Object.keys(GREENS);
 
 // Catmull-Rom bicubic sampler over a regular grid (for imported real-world data)
 export function gridSampler(data, cols, rows, W, D) {
@@ -125,7 +131,47 @@ export function makeCustomGreen(data: ArrayLike<number>, cols: number, rows: num
   };
 }
 
+// ---------- real greens (tools/greens → public/greens/*.json) ----------
+export interface RealGreenFile {
+  id: string; course: string; place: string; hole: number; stimp: number; grass: string; source: string;
+  cell: number; n: number; half: number; heights: string; outline: number[][]; bunkers: number[][][]; pins: Record<string, number[]>;
+}
+export function makeRealGreen(f: RealGreenFile): GreenDef {
+  const bin = atob(f.heights), mm = new Int16Array(f.n * f.n), dv = new DataView(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i++) dv.setUint8(i, bin.charCodeAt(i));
+  for (let i = 0; i < mm.length; i++) mm[i] = dv.getInt16(i * 2, true);
+  const data = Float32Array.from(mm, v => v / 1000), W = 2 * f.half, samp = gridSampler(data, f.n, f.n, W, W);
+  let R = 0; for (const p of f.outline) R = Math.max(R, Math.hypot(p[0], p[1]));
+  return {
+    name: `${f.course} · ${f.hole}`, style: `${f.place} · ${f.source}`, grass: f.grass, stimp: f.stimp, falloff: 0, stripe: 0.6,
+    shape: { rx: R, rz: R, rot: 0, harm: [] }, bunkers: [], h: samp, pins: f.pins,
+    real: { id: f.id, course: f.course, place: f.place, hole: f.hole, source: f.source, half: f.half, outline: f.outline, bunkers: f.bunkers },
+  };
+}
+function pointInPoly(pts: number[][], x: number, z: number) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const xi = pts[i][0], zi = pts[i][1], xj = pts[j][0], zj = pts[j][1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
+function polySD(pts: number[][], x: number, z: number) {
+  let d = 1e9;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const ax = pts[j][0], az = pts[j][1], dx = pts[i][0] - ax, dz = pts[i][1] - az, l = dx * dx + dz * dz;
+    const t = l ? clamp(((x - ax) * dx + (z - az) * dz) / l, 0, 1) : 0; d = Math.min(d, Math.hypot(x - ax - t * dx, z - az - t * dz));
+  }
+  return pointInPoly(pts, x, z) ? -d : d;
+}
+/** Signed distance to the green edge and a bunker q (< 1 inside sand) on a 0.25 m grid, so lookups are cheap. */
+function realZoneGrid(r: NonNullable<GreenDef['real']>) {
+  const step = 0.25, x0 = -r.half, size = 2 * r.half, n = Math.round(size / step) + 1;
+  const edge = new Float32Array(n * n), bq = new Float32Array(n * n).fill(99);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) edge[j * n + i] = polySD(r.outline, x0 + i * step, x0 + j * step);
+  for (const b of r.bunkers) {
+    let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9; for (const p of b) { a0 = Math.min(a0, p[0]); a1 = Math.max(a1, p[0]); c0 = Math.min(c0, p[1]); c1 = Math.max(c1, p[1]); }
+    const i0 = Math.max(1, Math.floor((a0 - 3 - x0) / step)), i1 = Math.min(n - 2, Math.ceil((a1 + 3 - x0) / step)), j0 = Math.max(1, Math.floor((c0 - 3 - x0) / step)), j1 = Math.min(n - 2, Math.ceil((c1 + 3 - x0) / step));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = 1 + 0.25 * polySD(b, x0 + i * step, x0 + j * step); if (q < bq[j * n + i]) bq[j * n + i] = q; }
+  }
+  return { n, x0, size, edge, bq };
+}
+
 export function makeTerrain(def: GreenDef): Terrain {
+  if (def.real) return makeRealTerrain(def);
   const sh = def.shape, cr = Math.cos(sh.rot), sr = Math.sin(sh.rot);
   function radiusAt(th) {
     const ct = Math.cos(th), st = Math.sin(th);
@@ -168,4 +214,23 @@ export function makeTerrain(def: GreenDef): Terrain {
   function grad(x: number, z: number): [number, number] { return [(h(x + EPS, z) - h(x - EPS, z)) / (2 * EPS), (h(x, z + EPS) - h(x, z - EPS)) / (2 * EPS)]; }
   function zone(x, z) { if (x * x + z * z < rIn2) return 0; if (bunkers.length && bunkerQ(x, z) < 0.97) return 3; const e = edge(x, z); return e <= 0 ? 0 : e < 0.9 ? 1 : 2; }
   return { def, h, grad, edge, zone, bunkers, bunkerQ, bound, radiusAt, grain: def.grain || null };
+}
+
+function makeRealTerrain(def: GreenDef): Terrain {
+  const r = def.real!, Z = realZoneGrid(r), step = Z.size / (Z.n - 1);
+  const lerp = (g: Float32Array, x: number, z: number) => {
+    const fx = clamp((x - Z.x0) / step, 0, Z.n - 1.0001), fz = clamp((z - Z.x0) / step, 0, Z.n - 1.0001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, n = Z.n;
+    return (g[j * n + i] * (1 - u) + g[j * n + i + 1] * u) * (1 - v) + (g[(j + 1) * n + i] * (1 - u) + g[(j + 1) * n + i + 1] * u) * v;
+  };
+  const lim = r.half;
+  const edge = (x: number, z: number) => { const e = lerp(Z.edge, x, z), ox = Math.max(0, Math.abs(x) - lim), oz = Math.max(0, Math.abs(z) - lim); return ox || oz ? e + Math.hypot(ox, oz) : e; };
+  const bunkerQ = (x: number, z: number) => Math.abs(x) > lim || Math.abs(z) > lim ? 99 : lerp(Z.bq, x, z);
+  let bound = 0; for (const p of r.outline) bound = Math.max(bound, Math.hypot(p[0], p[1]));
+  const RA = 360, radii = new Float32Array(RA); // furthest on-green point along each bearing
+  for (let k = 0; k < RA; k++) { const a = k / RA * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); let best = 0.5; for (let d = 0; d <= bound + 1; d += 0.1) if (edge(c * d, s * d) < 0) best = d; radii[k] = best; }
+  const radiusAt = (th: number) => { let f = (th / (Math.PI * 2)) % 1; if (f < 0) f += 1; const k = f * RA, i = Math.floor(k) % RA; return radii[i] + (radii[(i + 1) % RA] - radii[i]) * (k - Math.floor(k)); };
+  const h = def.h, EPS = 0.01;
+  const grad = (x: number, z: number): [number, number] => [(h(x + EPS, z) - h(x - EPS, z)) / (2 * EPS), (h(x, z + EPS) - h(x, z - EPS)) / (2 * EPS)];
+  const zone = (x: number, z: number) => { if (bunkerQ(x, z) < 0.97) return 3; const e = edge(x, z); return e <= 0 ? 0 : e < 0.9 ? 1 : 2; };
+  return { def, h, grad, edge, zone, bunkers: [], bunkerQ, bound, radiusAt, grain: null, zoneGrid: Z };
 }
