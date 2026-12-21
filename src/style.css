@@ -512,7 +512,7 @@ html.touch .dh{width:28px;height:28px;left:-14px;top:-14px;border-width:3px}
 .tsk .tsl{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .tsk .tsh{fill:#050505;stroke:#fff;stroke-width:1}.tsk .tsp{fill:var(--gold)}.tsk .tsb{fill:#fff}
 .tsk text{font-size:9px;fill:rgba(255,255,255,.6)}
-.tres{display:flex;flex-direction:column;min-width:120px}
+.tres{display:flex;flex-direction:column;width:214px;flex:none} /* fixed, so changing numbers don't shift the sliders */
 .tres span{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .tres>b{font-size:44px;line-height:1.05;color:var(--gold);font-variant-numeric:tabular-nums}
 .tres em{font-style:normal;font-size:13px;color:#cfdcd3}
@@ -544,4 +544,4 @@ html.touch .dh{width:28px;height:28px;left:-14px;top:-14px;border-width:3px}
 .tgroups section{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tgroups h4{grid-column:1/-1}
 .ttip{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .ttip b{font-size:13.5px}.ttip p{margin:4px 0 0;font-size:13px;line-height:1.45;color:#cfdcd3}
-@media (max-width:640px){.tfind{grid-template-columns:1fr}.tctl label{grid-template-columns:80px 1fr 84px}.tout{min-height:0}.tgroups section,.tadj{grid-template-columns:1fr}.ttabs button{min-width:calc(50% - 3px)}}
+@media (max-width:640px){.tfind{grid-template-columns:1fr}.tres{width:auto;flex:1;min-width:0}.tctl label{grid-template-columns:80px 1fr 84px}.tout{min-height:0}.tgroups section,.tadj{grid-template-columns:1fr}.ttabs button{min-width:calc(50% - 3px)}}
