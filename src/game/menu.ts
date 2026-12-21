@@ -6,6 +6,7 @@ import { readLabSummary, readStatsHTML, startReadLab } from './readLab';
 import { REAL, ensureGreen, loadRealIndex } from './realGreens';
 import { briefTest, licUnlocked, showLicenses, startPractice } from './sessions';
 import { S, SAVE } from './state';
+import { mountTips, tipsHTML } from './tips';
 import { $, toast } from './ui';
 
 type Tab = 'play' | 'train' | 'career';
@@ -22,6 +23,7 @@ const ICON = {
   target: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="14"/><circle cx="32" cy="32" r="4"/></svg>',
   compass: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24"/><path d="M32 14l6 18-6 18-6-18z"/></svg>',
   card: '<svg viewBox="0 0 64 64"><rect x="10" y="8" width="44" height="50" rx="6"/><circle cx="32" cy="28" r="9"/><path d="M20 46h24"/></svg>',
+  tip: '<svg viewBox="0 0 64 64"><path d="M8 50h48M14 50V38M26 50V30M38 50V22M50 50V12"/><path d="M10 30C24 26 38 18 52 6"/></svg>',
   medal: '<svg viewBox="0 0 64 64"><path d="M22 6l10 18 10-18"/><circle cx="32" cy="40" r="16"/><path d="M32 32l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"/></svg>',
 };
 const card = (o: { go: string; c: string; icon: string; kicker: string; title: string; desc?: string; body?: string; cta?: string; cls?: string }) =>
@@ -44,10 +46,11 @@ function playTab() {
   </div>`;
 }
 function trainTab() {
-  const r = readLabSummary(), done = LESSON_LIST.filter(l => lessonState(l.id).quiz != null).length;
+  const r = readLabSummary(), done = LESSON_LIST.filter(l => lessonState(l.id).of).length;
   return `<div class="mgrid g-train">
     ${card({ go: 'stats', c: '#c792ff', icon: ICON.read, kicker: 'Read Lab', title: 'Reading handicap', body: `<span class="mhcp">${r.hcp ?? '—'}</span><span class="md">${r.band}</span><span class="mlvl">${r.level}<i>${r.levelInfo}</i></span>`, cta: 'Your stats ▶', cls: 'hero' })}
-    ${card({ go: 'lessons', c: '#6be1c4', icon: ICON.lessons, kicker: `${LESSON_LIST.length} lessons`, title: 'How putts break', desc: 'Uphill vs downhill, pace, green speed, grain, double breakers… see them side by side.', body: `<span class="mprog"><i style="width:${100 * done / LESSON_LIST.length}%"></i></span><span class="md">${done} of ${LESSON_LIST.length} quizzes done</span>`, cta: 'Open lessons ▶', cls: 'wide' })}
+    ${card({ go: 'lessons', c: '#6be1c4', icon: ICON.lessons, kicker: `${LESSON_LIST.length} lessons`, title: 'How putts break', desc: 'Predict the break, putt it, see why. Uphill, pace, green speed, grain…', body: `<span class="mprog"><i style="width:${100 * done / LESSON_LIST.length}%"></i></span><span class="md">${done} of ${LESSON_LIST.length} lessons done</span>`, cta: 'Open lessons ▶' })}
+    ${card({ go: 'tips', c: '#e9c64a', icon: ICON.tip, kicker: 'Break chart', title: 'Reading tips', desc: 'How much break to play for any length and slope, and how to read greens on the course.', cta: 'Open tips ▶' })}
     ${card({ go: 'drill:break', c: '#ff9f43', icon: ICON.target, kicker: 'Drill · 10 reads', title: 'Break call', desc: 'Pick your aim point, then see the true line.', body: `<span class="mstat">${r.breakLine}</span>`, cta: 'Start ▶' })}
     ${card({ go: 'drill:fall', c: '#5bc0eb', icon: ICON.compass, kicker: 'Drill · 10 reads', title: 'Fall line', desc: 'Find the one straight putt to the hole.', body: `<span class="mstat">${r.fallLine}</span>`, cta: 'Start ▶' })}
   </div>`;
@@ -68,7 +71,9 @@ function careerTab() {
 }
 function lessonsPage() {
   return sub('Lessons', `<div class="mlist">${LESSON_LIST.map((l, i) => { const s = lessonState(l.id);
-    return card({ go: `lesson:${i}`, c: '#6be1c4', icon: '', kicker: `Lesson ${i + 1}`, title: l.title, desc: l.blurb, body: `<span class="mstat">${s.quiz != null ? `✓ Quiz ${s.quiz}/${l.quiz.length}` : s.done ? 'Viewed' : 'New'}</span>`, cls: 'mini' }); }).join('')}</div>`);
+    return card({ go: `lesson:${i}`, c: '#6be1c4', icon: '', kicker: `Lesson ${i + 1}`, title: l.title, desc: l.blurb, body: `<span class="mstat">${s.stars != null ? `★ ${s.stars} of ${s.of * 3}` : s.of ? `✓ ${s.first ?? 0}/${s.of} holed first try` : 'New'}</span>`, cls: 'mini' }); }).join('')}</div>`);
+}
+function tipsPage() { return sub('Reading tips', tipsHTML());
 }
 function statsPage() { return sub('Your reading', `<div class="mpanel readlab">${readStatsHTML()}</div>`); }
 function practicePage(realFirst: boolean) {
@@ -84,9 +89,10 @@ function practicePage(realFirst: boolean) {
 export function renderMenu() {
   const body = $('menuBody'); if (!body) return;
   document.querySelectorAll<HTMLElement>('#mTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === M.tab));
-  body.innerHTML = M.sub === 'lessons' ? lessonsPage() : M.sub === 'stats' ? statsPage() : M.sub.startsWith('practice') ? practicePage(M.sub === 'practice:real')
+  body.innerHTML = M.sub === 'lessons' ? lessonsPage() : M.sub === 'stats' ? statsPage() : M.sub === 'tips' ? tipsPage() : M.sub.startsWith('practice') ? practicePage(M.sub === 'practice:real')
     : M.tab === 'play' ? playTab() : M.tab === 'train' ? trainTab() : careerTab();
   body.scrollTop = 0;
+  if (M.sub === 'tips') mountTips();
 }
 export function menuGo(tab: Tab, subPage = '') { M.tab = tab; M.sub = subPage; renderMenu(); }
 
@@ -100,7 +106,7 @@ function go(a: string) {
   else if (k === 'daily') openDaily();
   else if (k === 'practice') { menuGo('play', a); loadRealIndex().then(() => { if (M.sub === a && S.screen === 'menu') renderMenu(); }); }
   else if (k === 'green') playGreen(a.slice(6));
-  else if (k === 'stats' || k === 'lessons') menuGo('train', k);
+  else if (k === 'stats' || k === 'lessons' || k === 'tips') menuGo('train', k);
   else if (k === 'lesson') startLesson(+x);
   else if (k === 'drill') startReadLab(x as 'break' | 'fall');
   else if (k === 'cards') showLicenses();

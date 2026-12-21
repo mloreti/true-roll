@@ -42,6 +42,8 @@ export function shoot(angle, v0) {
   startFollow();
   updateBottom();
 }
+/** Lessons handle their own putt results. */
+export const lessonHook = { done: null as null | (() => boolean) }; // true: the lesson framed the camera itself
 export const _q = new THREE.Quaternion(), _ax = new THREE.Vector3();
 export function updateAnim(dt) {
   const A = S.anim; if (!A) return;
@@ -61,6 +63,7 @@ export function updateAnim(dt) {
     S.anim = null;
     const L = S.last, e = A.sim.end;
     if (A.replay) { S.phase = 'result'; S.ball = A.sim.outcome === 'holed' ? { ...L.from } : { x: e.x, z: e.z }; showResult(); updateBottom(); } // replays don't count as strokes
+    else if (S.ctx === 'lesson' && lessonHook.done) { if (lessonHook.done()) return; }
     else onPuttDone();
     overheadFrame([L.from, S.hole, { x: e.x, z: e.z }], L.from); // after the result card is up, so phones frame around it
   }

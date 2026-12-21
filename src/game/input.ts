@@ -11,7 +11,7 @@ import { briefTest, confirmLeave, fillPracticePanel, nextInTest, randomBall, sho
 import { drawSubmit, replay, showIdeal } from './shot';
 import { nextInDaily } from './daily';
 import { ensureGreen } from './realGreens';
-import { lessonKey } from './lessons';
+import { lessonClick, lessonKey } from './lessons';
 import { readLabClick, readLabEnter, readLabNudge, readLabSlider } from './readLab';
 import { S, SAVE, persist, terrainCache } from './state';
 import { $, closeModal, modal, openModal, toast } from './ui';
@@ -91,6 +91,7 @@ window.addEventListener('pointerup', e => {
     if (S.placing === 'ball') { S.ball = g; } else { S.pinName = 'Custom'; setHole(g); fillPracticePanel(); }
     S.placing = null; S.ideal = null; setupPutt(); return;
   }
+  if (S.ctx === 'lesson') { lessonClick(g); return; }
   if (S.phase === 'read') { readLabClick(g); return; }
   if (S.mode === 'strike' && S.phase === 'aim') { S.aimAngle = Math.atan2(g.z - S.ball.z, g.x - S.ball.x); updateAimVisual(); updateBottom(); }
 });
@@ -100,7 +101,7 @@ window.addEventListener('keydown', e => {
   if (S.screen !== 'game') return;
   if (cam.intro) { e.preventDefault(); endFlyover(true); return; }
   const k = e.key;
-  if (S.ctx === 'lesson' && lessonKey(k)) { e.preventDefault(); return; }
+  if (S.ctx === 'lesson' && lessonKey(e)) { e.preventDefault(); return; }
   if (S.ctx === 'read') {
     if (k === 'Enter') { e.preventDefault(); readLabEnter(); return; }
     if (k === 'ArrowLeft' || k === 'ArrowRight') { e.preventDefault(); readLabNudge(k === 'ArrowLeft' ? -1 : 1, e.shiftKey); return; }

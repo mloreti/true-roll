@@ -203,7 +203,7 @@ export function showMenu() {
 export function menuScene() {
   closeModal(); leaveLesson();
   S.phase = 'idle'; S.anim = null; S.meter = null; clearLines(); aimMarker.visible = false; putter.visible = false;
-  if (!S.T) loadGreen('practice');
+  if (!S.T || !Object.keys(S.T.def.pins).length) loadGreen('practice'); // lesson greens have no pins
   const pins = S.T.def.pins, p = pins[Object.keys(pins)[0]];
   setHole({ x: p[0], z: p[1] }); flag.visible = true; setBall({ x: p[0] - 1.5, z: p[1] + 3 });
   dots.visible = false; U.uHeat.value = 0; U.uContour.value = 0; U.uGrid.value = 0; U.uTint.value = 0;
