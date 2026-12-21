@@ -10,6 +10,7 @@ import { toggleMinimap } from './minimap';
 import { briefTest, confirmLeave, fillPracticePanel, nextInTest, randomBall, showMenu } from './sessions';
 import { drawSubmit, replay, showIdeal } from './shot';
 import { nextInDaily } from './daily';
+import { RUN, nextInSurvival } from './survival';
 import { ensureGreen } from './realGreens';
 import { lessonClick, lessonKey } from './lessons';
 import { readLabClick, readLabEnter, readLabNudge, readLabSlider } from './readLab';
@@ -68,6 +69,7 @@ function flyover() {
   if (S.ctx === 'test') startFlyover(S.test.name, `${S.lic.name} Card · Test ${S.test.id}`);
   else if (S.ctx === 'read') startFlyover(S.T.def.name, 'Read Lab');
   else if (S.ctx === 'daily') startFlyover(`Hole ${S.daily.idx + 1}`, `Daily #${S.daily.R.day} · ${S.T.def.name}`);
+  else if (S.ctx === 'survival') startFlyover(`${RUN.ft} ft`, `Survival · ${S.T.def.name}`);
   else startFlyover(S.T.def.name, 'Practice');
 }
 
@@ -110,7 +112,7 @@ window.addEventListener('keydown', e => {
   if (k === 'Escape') { if (S.placing) { S.placing = null; updateBottom(); } else confirmLeave(); return; }
   if (k === 'Enter') {
     e.preventDefault();
-    if (S.phase === 'result') { if (S.ctx === 'test') nextInTest(); else if (S.ctx === 'daily') nextInDaily(); else { S.ball = { ...S.last.from }; setupPutt({ keepCam: false }); } }
+    if (S.phase === 'result') { if (S.ctx === 'test') nextInTest(); else if (S.ctx === 'daily') nextInDaily(); else if (S.ctx === 'survival') nextInSurvival(); else { S.ball = { ...S.last.from }; setupPutt({ keepCam: false }); } }
     else if (S.mode === 'draw') drawSubmit();
     return;
   }
@@ -155,7 +157,7 @@ $('btnFly').onclick = e => { (e.currentTarget as HTMLElement).blur(); if (COMPAC
 document.querySelectorAll<HTMLElement>('[data-aid]').forEach(b => b.onclick = () => toggleAid(b.dataset.aid));
 $('result').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
-  if (a === 'next') { if (S.ctx === 'daily') nextInDaily(); else nextInTest(); }
+  if (a === 'next') { if (S.ctx === 'daily') nextInDaily(); else if (S.ctx === 'survival') nextInSurvival(); else nextInTest(); }
   else if (a === 'again') { S.ball = { ...S.last.from }; setupPutt(); }
   else if (a === 'putout') { setupPutt(); }
   else if (a === 'new') { randomBall(); setupPutt(); }
@@ -189,7 +191,6 @@ $('mSettings').onclick = () => {
   $('sReset').onclick = () => { SAVE.medals = {}; SAVE.best = {}; persist(); toast('Progress reset'); };
 };
 // practice panel
-document.querySelectorAll<HTMLElement>('[data-pmode]').forEach(b => b.onclick = () => { S.mode = b.dataset.pmode as 'strike' | 'draw'; fillPracticePanel(); setupPutt({ keepCam: true }); });
 $('pGreen').onchange = async e => {
   const key = e.target.value;
   if (!GREENS[key]) { toast('Loading green…'); try { await ensureGreen(key); } catch { toast('Could not load that green'); fillPracticePanel(); return; } }

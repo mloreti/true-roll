@@ -8,6 +8,7 @@ import { putterPose } from './meter';
 import { sndCup, sndStrike } from './sound';
 import { S, dirTo } from './state';
 import { commitDailyPutt, dailyLastHole, dailyResultLines } from './daily';
+import { survivalButton, survivalPutt, survivalResultLines } from './survival';
 import { $, toast } from './ui';
 import { setBall } from './world';
 import { view } from '../render/engine';
@@ -97,6 +98,7 @@ export function onPuttDone() {
   }
   if (S.ctx === 'daily') { S.strokes = L.daily.strokes; ballDone = L.daily.done; }
   L.ballDone = ballDone;
+  if (S.ctx === 'survival') survivalPutt(L);
   showResult();
   updateProgress(); updateBottom();
 }
@@ -152,10 +154,15 @@ export function showResult() {
   }
   if (S.ctx === 'test' && S.test.metric === 'strokes') h += `<div>Strokes on this ball: <b>${S.strokes}</b>${L.tapIn ? ' (incl. conceded tap-in)' : ''}${!L.ballDone ? ' — putt out' : ''}</div>`;
   if (S.ctx === 'daily') h += dailyResultLines(L);
+  if (S.ctx === 'survival') h += survivalResultLines(L);
   h += '</div><div class="btns">';
   if (S.ctx === 'daily') {
     h += `<button class="primary" data-act="next">${!L.ballDone ? 'Putt out ▶' : dailyLastHole() ? 'Finish round ▶' : 'Next hole ▶'} <kbd>Enter</kbd></button>`;
     if (L.ballDone && L.kind === 'strike' && !S.ideal) h += `<button data-act="ideal">Show ideal line</button>`;
+    h += `<button data-act="replay">Replay</button>`;
+  } else if (S.ctx === 'survival') {
+    h += `<button class="primary" data-act="next">${survivalButton()} <kbd>Enter</kbd></button>`;
+    if (L.kind === 'strike' && !S.ideal && sim.outcome !== 'holed') h += `<button data-act="ideal">Show ideal line</button>`;
     h += `<button data-act="replay">Replay</button>`;
   } else if (S.ctx === 'test') {
     const last = L.ballDone && S.ballIdx + 1 >= S.test.balls.length;

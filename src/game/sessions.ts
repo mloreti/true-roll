@@ -1,5 +1,6 @@
 // Practice and tour-card test sessions, the Tour Cards screen and menus.
-import { FT, GREENS, LICENSES, METRICS, TEMPLATE_KEYS, ballFromSpec } from '../core';
+import { DRAW_CHALLENGE, FT, GREENS, LICENSES, METRICS, TEMPLATE_KEYS, TEST_ID_MOVES, ballFromSpec } from '../core';
+import { menuGo } from './menu';
 import { REAL, loadRealIndex } from './realGreens';
 import { SHADES, applyAids, setRelief, shade } from './aids';
 import { fmtFI } from './format';
@@ -17,13 +18,25 @@ import { U } from '../render/terrainMesh';
 import { COMPACT } from '../device';
 import { renderMenu } from './menu';
 import { leaveLesson } from './lessons';
+// The draw-the-line tests moved from the tour cards to the Draw the Break challenge and the rest were renumbered:
+// carry saved medals and bests over to the new ids, once.
+if (!SAVE.testIds2) {
+  const M = {}, B = {};
+  for (const [o, n] of Object.entries(TEST_ID_MOVES)) { if (SAVE.medals[o]) M[n] = SAVE.medals[o]; if (SAVE.best[o] != null) B[n] = SAVE.best[o]; }
+  SAVE.medals = M; SAVE.best = B; SAVE.testIds2 = true; persist();
+}
+const isCard = (lic) => LICENSES.includes(lic);
+/** Back to where a test was picked: the tour cards, or the challenge list on the Train tab. */
+function backToList(lic) { if (isCard(lic)) showLicenses(); else { showMenu(); menuGo('train', 'draw'); } }
+const testTag = (lic, t) => isCard(lic) ? `${lic.name} Card · Test ${t.id}` : `${lic.name} · Read ${lic.tests.indexOf(t) + 1} of ${lic.tests.length}`;
+
 export function enterGame() {
   S.screen = 'game';
   for (const id of ['menu', 'licenses']) $(id).classList.add('hidden');
   $('hud').classList.remove('hidden'); $('readBar').classList.add('hidden'); $('info').classList.remove('hidden'); leaveLesson();
 }
 export function startPractice(key?: string) {
-  S.ctx = 'practice'; S.test = null; S.lic = null; S.read = 'full'; S.allowed = { dots: true, heat: true, contours: true, relief: true, grid: true, tint: true }; S.aids.grid = true; S.aids.tint = true; if (shade.idx === 0) { shade.idx = 1; U.uShadeK.value = SHADES[1].k; }
+  S.ctx = 'practice'; S.test = null; S.lic = null; S.mode = 'strike'; S.read = 'full'; S.allowed = { dots: true, heat: true, contours: true, relief: true, grid: true, tint: true }; S.aids.grid = true; S.aids.tint = true; if (shade.idx === 0) { shade.idx = 1; U.uShadeK.value = SHADES[1].k; }
   S.stimp = S.stimp || 11; S.noise = +$('pNoise').value;
   enterGame();
   if (key && key !== S.greenKey) { loadGreen(key); S.stimp = S.T.def.stimp; } else loadGreen(S.greenKey);
@@ -51,7 +64,6 @@ export function fillPracticePanel() {
   $('pSource').innerHTML = r ? `Real green · ${r.source}. Outline © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors.` : REAL.courses.length ? `${REAL.courses.reduce((a, c) => a + c.greens.length, 0)} real greens from lidar surveys are in the list.` : '';
   const ps = $('pPin'); ps.innerHTML = Object.keys(S.T.def.pins).map(p => `<option ${p === S.pinName ? 'selected' : ''}>${p}</option>`).join('') + (S.pinName === 'Custom' ? '<option selected>Custom</option>' : '');
   $('pStimp').value = S.stimp; $('pStimpV').textContent = S.stimp.toFixed(1);
-  document.querySelectorAll<HTMLElement>('[data-pmode]').forEach(b => b.classList.toggle('on', b.dataset.pmode === S.mode));
 }
 export function startTest(lic, test) {
   S.ctx = 'test'; S.lic = lic; S.test = test;
@@ -64,7 +76,7 @@ export function startTest(lic, test) {
   loadGreen(test.green);
   const pin = S.T.def.pins[test.pin]; setHole({ x: pin[0], z: pin[1] });
   applyAids(); setupBallForTest();
-  startFlyover(test.name, `${lic.name} Card · Test ${test.id}`);
+  startFlyover(test.name, testTag(lic, test));
 }
 export function setupBallForTest() {
   S.strokes = 0; S.firstProx = null;
@@ -104,14 +116,15 @@ export function finishTest() {
   let rows = S.results.map((r, i) => `<tr><td>Ball ${i + 1}</td><td>${t.metric === 'read' ? 'Score ' + Math.round(r.read) : t.metric === 'strokes' ? r.strokes + ' strokes' : r.firstHoled ? 'Holed' : fmtFI(r.firstProx) + ' away'}</td></tr>`).join('');
   const mt = METRICS[t.metric];
   openModal(`
-    <h2>${t.id} · ${t.name}</h2><div class="sub">${lic.name} Card</div>
+    <h2>${isCard(lic) ? t.id + ' · ' : ''}${t.name}</h2><div class="sub">${isCard(lic) ? lic.name + ' Card' : testTag(lic, t)}</div>
     <div class="medal ${m || 'none'} bigmedal">${m ? m[0].toUpperCase() : '✕'}</div>
     <div style="text-align:center;font-size:18px;font-weight:700">${m ? m.toUpperCase() + (improved ? ' — new best medal!' : '') : 'Not passed'}</div>
     <div style="text-align:center" class="small">${mt.label}: <b style="color:var(--txt)">${fmtMetric(t.metric, v, t)}</b> · Targets: ${medalTargets(t)}</div>
     <table>${rows}</table>
-    ${licDone && improved ? `<p style="color:var(--gold)">🏆 ${lic.name} Card earned${LICENSES[LICENSES.indexOf(lic) + 1] ? ' — ' + LICENSES[LICENSES.indexOf(lic) + 1].name + ' Card unlocked!' : '!'}</p>` : ''}
-    <div class="btns"><button data-act="lic">Tour Cards</button><button data-act="retry">Retry</button>${nextT ? `<button class="primary" data-act="nexttest">Next: ${nextT.name} ▶</button>` : ''}</div>`,
-    { retry: () => { closeModal(); startTest(lic, t); }, nexttest: () => { closeModal(); briefTest(lic, nextT); }, lic: () => { closeModal(); showLicenses(); } });
+    ${licDone && improved && !isCard(lic) ? `<p style="color:var(--gold)">🏆 ${lic.name} complete: every read has a medal.</p>` : ''}
+    ${licDone && improved && isCard(lic) ? `<p style="color:var(--gold)">🏆 ${lic.name} Card earned${LICENSES[LICENSES.indexOf(lic) + 1] ? ' — ' + LICENSES[LICENSES.indexOf(lic) + 1].name + ' Card unlocked!' : '!'}</p>` : ''}
+    <div class="btns"><button data-act="lic">${isCard(lic) ? 'Tour Cards' : 'All reads'}</button><button data-act="retry">Retry</button>${nextT ? `<button class="primary" data-act="nexttest">Next: ${nextT.name} ▶</button>` : ''}</div>`,
+    { retry: () => { closeModal(); startTest(lic, t); }, nexttest: () => { closeModal(); briefTest(lic, nextT); }, lic: () => { closeModal(); backToList(lic); } });
 }
 export function medalTargets(t) { const hi = METRICS[t.metric].better === 'high', u = t.metric === 'proximity' ? ' ft' : '', op = hi ? '≥' : '≤'; return `<span style="color:var(--bronze)">B ${op}${t.medals[0]}${u}</span> · <span style="color:var(--silver)">S ${op}${t.medals[1]}${u}</span> · <span style="color:var(--gold)">G ${op}${t.medals[2]}${u}</span>`; }
 const TARGET = {
@@ -127,7 +140,7 @@ export function briefTest(lic, t) {
   const [scN, scD] = SCORING[t.metric];
   openModal(`
     <div class="bhead" style="--lc:${lic.color}">
-      <div class="btag"><span class="bdot"></span>${lic.name} Card · Test ${t.id}</div>
+      <div class="btag"><span class="bdot"></span>${testTag(lic, t)}</div>
       <h2>${t.name}</h2>
       <span class="bmode">${t.mode === 'draw' ? '✎ Draw the break' : '◎ Stroke'}</span>
     </div>
@@ -151,8 +164,8 @@ export function briefTest(lic, t) {
     <div class="bsec"><span class="blbl">Aids</span><div class="chips">
       ${chip(a.dots, 'Flow dots')}${chip(a.heat, 'Heat map')}${chip(a.contours, 'Contours & relief')}${chip(a.read !== 'none', readTxt)}${noise ? '<span class="chip warn">⚠ Imperfect surface</span>' : ''}
     </div></div>
-    <div class="btns"><button data-act="cancel">Cancel</button><button class="primary" data-act="go">Start test ▶</button></div>`,
-    { cancel: () => { closeModal(); if (S.screen !== 'licenses') showLicenses(); }, go: () => { closeModal(); startTest(lic, t); } }, 'brief');
+    <div class="btns"><button data-act="cancel">Cancel</button><button class="primary" data-act="go">Start ${isCard(lic) ? 'test' : 'reading'} ▶</button></div>`,
+    { cancel: () => { closeModal(); if (isCard(lic) && S.screen !== 'licenses') showLicenses(); else if (!isCard(lic) && S.screen !== 'menu') backToList(lic); }, go: () => { closeModal(); startTest(lic, t); } }, 'brief');
   const T = terrainFor(t.green), pin = g.pins[t.pin], hole = { x: pin[0], z: pin[1] };
   requestAnimationFrame(() => drawGreenMap($('briefMap') as HTMLCanvasElement, T, hole, t.balls.map(b => ballFromSpec(T, hole, b)), !!a.contours));
 }
@@ -211,8 +224,8 @@ export function menuScene() {
   shade.idx = 1; U.uShadeK.value = SHADES[1].k;
 }
 export function confirmLeave() {
-  const sub = S.ctx === 'test' ? 'Leaving will abandon this test attempt.' : S.ctx === 'daily' ? 'Your round is saved after every putt. Come back today to finish it.' : S.ctx === 'read' ? 'Reads you’ve locked in are saved.' : S.ctx === 'lesson' ? 'Read Lab lesson' : 'Practice session';
+  const sub = S.ctx === 'test' ? 'Leaving will abandon this test attempt.' : S.ctx === 'daily' ? 'Your round is saved after every putt. Come back today to finish it.' : S.ctx === 'read' ? 'Reads you’ve locked in are saved.' : S.ctx === 'lesson' ? 'Read Lab lesson' : S.ctx === 'survival' ? 'Leaving ends this run. Your best is already saved.' : 'Practice session';
   openModal(`<h2>Paused</h2><div class="sub">${sub}</div>
-    <div class="btns"><button data-act="menu">Main menu</button>${S.ctx === 'test' ? '<button data-act="lic">Tour Cards</button><button data-act="restart">Restart test</button>' : ''}<button class="primary" data-act="cancel">Resume</button></div>`,
-    { cancel: closeModal, menu: () => { closeModal(); showMenu(); }, lic: () => { closeModal(); showLicenses(); }, restart: () => { closeModal(); startTest(S.lic, S.test); } });
+    <div class="btns"><button data-act="menu">Main menu</button>${S.ctx === 'test' ? `<button data-act="lic">${isCard(S.lic) ? 'Tour Cards' : 'All reads'}</button><button data-act="restart">Restart</button>` : ''}<button class="primary" data-act="cancel">Resume</button></div>`,
+    { cancel: closeModal, menu: () => { closeModal(); showMenu(); }, lic: () => { closeModal(); backToList(S.lic); }, restart: () => { closeModal(); startTest(S.lic, S.test); } });
 }

@@ -7,7 +7,7 @@ import { GREENS, makeTerrain, type IdealResult, type License, type Pt, type Read
 
 export type Aid = 'dots' | 'heat' | 'contours' | 'grid' | 'tint';
 export interface GameState {
-  screen: 'menu' | 'licenses' | 'game'; ctx: 'practice' | 'test' | 'daily' | 'read' | 'lesson' | null; mode: 'strike' | 'draw'; greenKey: string | null; T: Terrain | null;
+  screen: 'menu' | 'licenses' | 'game'; ctx: 'practice' | 'test' | 'daily' | 'read' | 'lesson' | 'survival' | null; mode: 'strike' | 'draw'; greenKey: string | null; T: Terrain | null;
   stimp: number; noise: number; meterMax?: number; power?: number; powerKey?: string;
   hole: Pt; pinName: string; ball: Pt; aimAngle: number;
   aids: Partial<Record<Aid, boolean>>; allowed: Partial<Record<Aid | 'relief', boolean>>; read: ReadLevel; flagIn: boolean;

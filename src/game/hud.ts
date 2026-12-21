@@ -1,11 +1,12 @@
 // Putt setup and the HUD panels (info, hint, progress).
-import { METRICS, arcLen, pastHole } from '../core';
+import { LICENSES, METRICS, arcLen, pastHole } from '../core';
 import { viewPreset } from './camera';
 import { fmtFI, fmtIn, grainText, lr, slopeRead } from './format';
 import { putterPose, renderPower, resetPower } from './meter';
 import { initDrawLine } from './drawLine';
 import { fmtMetric, metricValue } from './sessions';
 import { dailyProgress } from './daily';
+import { survivalProgress, survivalTitle } from './survival';
 import { readLabProgress } from './readLab';
 import { hideResult } from './shot';
 import { S, dirTo, distBH } from './state';
@@ -67,10 +68,14 @@ export function updateInfo() {
 export function updateProgress() {
   if (S.ctx === 'test') {
     const t = S.test, M = METRICS[t.metric];
-    $('hudTitle').textContent = `${t.id} · ${t.name}`; $('hudSub').textContent = `${S.lic.name} Card · ${M.label}`;
+    const card = LICENSES.includes(S.lic);
+    $('hudTitle').textContent = card ? `${t.id} · ${t.name}` : t.name; $('hudSub').textContent = `${S.lic.name}${card ? ' Card' : ` · Read ${S.lic.tests.indexOf(t) + 1}`} · ${M.label}`;
     $('progress').classList.remove('hidden');
     $('progress').innerHTML = `Ball <b>${Math.min(S.ballIdx + 1, t.balls.length)}/${t.balls.length}</b>${t.metric === 'strokes' ? ` · Stroke <b>${S.strokes + 1}</b>` : ''} · <span class="small">${currentMetricText()}</span>`;
   } else if (S.ctx === 'read') { readLabProgress();
+  } else if (S.ctx === 'survival') {
+    const [t, sub] = survivalTitle(); $('hudTitle').textContent = t; $('hudSub').textContent = sub;
+    $('progress').classList.remove('hidden'); $('progress').innerHTML = survivalProgress();
   } else if (S.ctx === 'daily') {
     const D = S.daily; $('hudTitle').textContent = `Daily #${D.R.day} · Hole ${D.idx + 1}`; $('hudSub').textContent = `${S.T.def.name} · Stimp ${S.stimp}`;
     $('progress').classList.remove('hidden'); $('progress').innerHTML = dailyProgress();

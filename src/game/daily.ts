@@ -9,6 +9,7 @@ import { enterGame, showMenu } from './sessions';
 import { S, SAVE, persist, terrainFor } from './state';
 import { $, closeModal, openModal, toast } from './ui';
 import { loadGreen, setHole } from './world';
+import { menuGo } from './menu';
 import { TOUCH } from '../device';
 
 export interface DailyHole { green: string; pin: string; hole: Pt; ball: Pt; ft: number }
@@ -116,8 +117,8 @@ export function openDaily() {
     </div></div>
     <div class="bsec"><span class="blbl">Aids</span><div class="chips"><span class="chip on">✓ Contours & relief</span><span class="chip on">✓ Slope under your feet</span><span class="chip off">✕ Flow dots</span><span class="chip off">✕ Heat map</span><span class="chip off">✕ Ideal line</span></div></div>
     <div class="bsec">${statTiles()}</div>
-    <div class="btns"><button data-act="cancel">Cancel</button><button class="primary" data-act="go">${next ? `Resume at hole ${next + 1} ▶` : 'Start round ▶'}</button></div>`,
-    { cancel: closeModal, go: () => { closeModal(); startDaily(); } }, 'brief daily');
+    <div class="btns"><button data-act="cancel">Cancel</button>${stats().played ? '<button data-act="hist">History</button>' : ''}<button class="primary" data-act="go">${next ? `Resume at hole ${next + 1} ▶` : 'Start round ▶'}</button></div>`,
+    { cancel: closeModal, hist: openHistory, go: () => { closeModal(); startDaily(); } }, 'brief daily');
 }
 
 export function startDaily() {
@@ -197,8 +198,8 @@ export function showDailyResults(day = dayNumber()) {
     <div class="bsec">${statTiles()}</div>
     ${H.some(h => h.penalty) ? '<div class="bsec small">* Picked up at the maximum, or found a bunker</div>' : ''}
     <div class="bsec small" id="dNext"></div>
-    <div class="btns"><button data-act="cancel">Close</button><button class="primary" data-act="share">${TOUCH && 'share' in navigator ? 'Share' : 'Copy result'} ⧉</button></div>`,
-    { cancel: () => { clearInterval(tick); closeModal(); refreshMenuTag(); }, share: () => share(day) }, 'brief daily');
+    <div class="btns"><button data-act="cancel">Close</button><button data-act="hist">History</button><button class="primary" data-act="share">${TOUCH && 'share' in navigator ? 'Share' : 'Copy result'} ⧉</button></div>`,
+    { cancel: () => { clearInterval(tick); closeModal(); refreshMenuTag(); }, hist: () => { clearInterval(tick); openHistory(); }, share: () => share(day) }, 'brief daily');
   const upd = () => {
     const el = $('dNext'); if (!el) { clearInterval(tick); return; }
     const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((+mid - +now) / 1000));
@@ -207,3 +208,34 @@ export function showDailyResults(day = dayNumber()) {
   clearInterval(tick); upd(); tick = window.setInterval(upd, 1000);
 }
 export function refreshMenuTag() { const t = $('mDailyTag'); if (t) t.textContent = dailyMenuTag(); }
+
+// ---------- history ----------
+function openHistory() { closeModal(); refreshMenuTag(); menuGo('play', 'dailyhist'); }
+const sgCol = (v: number) => v >= 0 ? 'var(--acc)' : '#ff8a7a';
+/** Strokes gained per round, oldest to newest, as bars above and below zero. Each bar opens that round. */
+function sgChart(days: number[]) {
+  const all = store(), v = days.map(d => sgOf(all[d].holes)), W = 600, H = 150, pad = 8, mid = H / 2;
+  const m = Math.max(1.5, ...v.map(Math.abs)), k = (mid - pad) / m, bw = W / Math.max(days.length, 10), avg = v.reduce((a, b) => a + b, 0) / v.length;
+  const bars = days.map((d, i) => { const h = Math.max(1.5, Math.abs(v[i]) * k), y = v[i] >= 0 ? mid - h : mid;
+    return `<g data-go="dayres:${d}"><title>#${d} · ${dateText(dateOf(d))} · ${fmtSG(v[i])}</title><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/><rect x="${i * bw + bw * 0.15}" y="${y.toFixed(1)}" width="${bw * 0.7}" height="${h.toFixed(1)}" rx="2" fill="${sgCol(v[i])}"/></g>`; }).join('');
+  const ay = mid - avg * k;
+  return `<svg class="dchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Strokes gained by round">
+    <line x1="0" x2="${W}" y1="${mid}" y2="${mid}" class="z"/>${bars}<line x1="0" x2="${W}" y1="${ay.toFixed(1)}" y2="${ay.toFixed(1)}" class="a"/></svg>
+    <div class="dchartk"><span>#${days[0]}</span><span><i></i>Average ${fmtSG(avg)}</span><span>#${days[days.length - 1]}</span></div>`;
+}
+/** The Daily history page: totals, a strokes-gained chart, and every round, newest first. */
+export function dailyHistoryHTML() {
+  const all = store(), today = dayNumber(), s = stats();
+  const days = Object.keys(all).map(Number).filter(d => all[d].done || (d < today && all[d].holes.length)).sort((a, b) => b - a);
+  if (!days.length) return '<div class="mpanel dhist"><p class="dempty">No rounds yet. Play today’s nine and it will show up here.</p></div>';
+  const done = days.filter(d => all[d].done), best = s.best, avgPutts = done.length ? done.reduce((a, d) => a + putts(all[d].holes), 0) / done.length : null;
+  const tile = (b: string, l: string) => `<div><b>${b}</b><span>${l}</span></div>`;
+  const rows = days.map(d => { const r = all[d], sg = sgOf(r.holes), date = dateText(dateOf(d));
+    if (!r.done) return `<div class="drow off"><span class="dn">#${d}</span><span class="dd">${date}</span><span class="dsq">${r.holes.map(square).join('')}</span><span class="dp">Unfinished · ${r.holes.length} of ${HOLES}</span><span></span></div>`;
+    return `<button class="drow" data-go="dayres:${d}"><span class="dn">#${d}${d === today ? ' <em>Today</em>' : ''}</span><span class="dd">${date}</span><span class="dsq">${r.holes.map(square).join('')}</span><span class="dp">${putts(r.holes)} putts</span><b style="color:${sgCol(sg)}">${sg === best ? '★ ' : ''}${fmtSG(sg)}</b></button>`; }).join('');
+  return `<div class="dhist">
+    <div class="dtiles">${tile(String(s.played), 'Rounds')}${tile(s.avg == null ? '—' : fmtSG(s.avg), 'Avg SG')}${tile(best == null ? '—' : fmtSG(best), 'Best SG')}${tile(avgPutts == null ? '—' : avgPutts.toFixed(1), 'Avg putts')}${tile(String(s.streak), 'Streak')}${tile(String(s.max), 'Best streak')}</div>
+    ${done.length > 1 ? `<div class="mpanel"><h3>Strokes gained by round</h3>${sgChart(done.slice(0, 30).reverse())}</div>` : ''}
+    <div class="mpanel"><h3>Rounds</h3><div class="drows">${rows}</div></div>
+  </div>`;
+}
