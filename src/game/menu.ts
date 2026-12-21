@@ -27,7 +27,7 @@ const ICON = {
 const card = (o: { go: string; c: string; icon: string; kicker: string; title: string; desc?: string; body?: string; cta?: string; cls?: string }) =>
   `<button class="mcard ${o.cls || ''}" style="--c:${o.c}" data-go="${o.go}"><span class="mic">${o.icon}</span>
     <span class="mk">${o.kicker}</span><b class="mt">${o.title}</b>${o.desc ? `<span class="md">${o.desc}</span>` : ''}${o.body || ''}${o.cta ? `<span class="mcta">${o.cta}</span>` : ''}</button>`;
-const sub = (title: string, body: string) => `<div class="msub"><button data-go="back" aria-label="Back">←</button><h2>${title}</h2><span class="small">Esc to go back</span></div>${body}`;
+const sub = (title: string, body: string) => `<div class="msub"><button data-go="back" aria-label="Back">←</button><h2>${title}</h2><span class="small keysOnly">Esc to go back</span></div>${body}`;
 
 function playTab() {
   const d = dailySummary();
@@ -68,7 +68,7 @@ function careerTab() {
 }
 function lessonsPage() {
   return sub('Lessons', `<div class="mlist">${LESSON_LIST.map((l, i) => { const s = lessonState(l.id);
-    return card({ go: `lesson:${i}`, c: '#6be1c4', icon: '', kicker: `Lesson ${i + 1}`, title: l.title, desc: l.blurb, body: `<span class="mstat">${s.quiz != null ? `✓ Quiz ${s.quiz}/${l.quiz.length}` : s.done ? 'Viewed' : 'New'}</span>`, cls: 'small' }); }).join('')}</div>`);
+    return card({ go: `lesson:${i}`, c: '#6be1c4', icon: '', kicker: `Lesson ${i + 1}`, title: l.title, desc: l.blurb, body: `<span class="mstat">${s.quiz != null ? `✓ Quiz ${s.quiz}/${l.quiz.length}` : s.done ? 'Viewed' : 'New'}</span>`, cls: 'mini' }); }).join('')}</div>`);
 }
 function statsPage() { return sub('Your reading', `<div class="mpanel readlab">${readStatsHTML()}</div>`); }
 function practicePage(realFirst: boolean) {

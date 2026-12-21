@@ -305,7 +305,7 @@ function renderPanel(full: boolean) {
     <p class="lbody">${L.body}</p>
     <div class="lctrls">${L.controls.map(c => `<label>${CTRL[c].label}<input type="range" data-c="${c}" min="${CTRL[c].min}" max="${CTRL[c].max}" step="${CTRL[c].step}" value="${p[c]}"><b>${CTRL[c].fmt(p[c])}</b></label>`).join('')}</div>
     <div id="lpTable">${table}</div>
-    <div class="lbtns"><button class="primary" data-l="roll">Roll them <kbd>Enter</kbd></button><button data-l="reset">Reset sliders</button></div>
+    <div class="lbtns"><button class="primary" data-l="roll">Roll them <kbd class="keysOnly">Enter</kbd></button><button data-l="reset">Reset sliders</button></div>
     <div class="ltake"><b>Takeaway</b> ${L.takeaway}</div>
     <div class="lquiz"><div class="lqh"><b>Check yourself</b><span>${ST.quiz + 1}/${L.quiz.length}${qs != null ? ` · best ${qs}/${L.quiz.length}` : ''}</span></div>
       <p>${q.q}</p><div class="lqa">${q.a.map((a, k) => `<button data-qa="${k}" class="${ST.picked < 0 ? '' : k === q.ok ? 'ok' : k === ST.picked ? 'bad' : ''}" ${ST.picked >= 0 ? 'disabled' : ''}>${a}</button>`).join('')}</div>
