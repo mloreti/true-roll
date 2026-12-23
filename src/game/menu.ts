@@ -94,7 +94,11 @@ function lessonsPage() {
 }
 function tipsPage() { return sub('Reading tips', tipsHTML());
 }
-function statsPage() { return sub('Your reading', `<div class="mpanel readlab">${readStatsHTML()}</div>`); }
+function statsPage() {
+  const earn = `<div class="rearn"><p>Your handicap comes from your last 50 reads in these two drills. Each session is 10 reads.</p>
+    <div><button data-go="drill:break"><b>Break call</b><span>Pick the aim point</span></button><button data-go="drill:fall"><b>Fall line</b><span>Find the straight putt</span></button></div></div>`;
+  return sub('Your reading', `<div class="mpanel readlab">${readStatsHTML(earn)}</div>`);
+}
 // Practice Green picker: designed greens with a map of each, or one real course at a time.
 const P = { tab: 'tpl' as 'tpl' | 'real', course: 0 };
 const thumbs: Record<string, string> = {};

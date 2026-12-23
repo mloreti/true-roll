@@ -319,6 +319,12 @@ html.touch .dh{width:28px;height:28px;left:-14px;top:-14px;border-width:3px}
 .readlab .rtable td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right}
 .readlab .rtable .under{color:#7fb8ff}.readlab .rtable .over{color:#ffb070}.readlab .rtable .good{color:var(--acc)}
 .rhcp{display:flex;align-items:center;gap:14px}
+.readlab .rearn{margin:14px 0 4px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.readlab .rearn p{margin:0 0 10px;font-size:13px;color:var(--dim)}
+.readlab .rearn div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.readlab .rearn button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:9px 12px}
+.readlab .rearn button b::after{content:" ▶";font-size:10px;color:var(--acc)}
+.readlab .rearn button span{font-size:11.5px;color:var(--dim)}
 .rhcp>b{font-size:40px;line-height:1;font-weight:800;color:var(--lc,#c792ff);min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
 .rhcp span{display:flex;flex-direction:column;gap:2px;font-weight:600}
 .rhcp i{font-style:normal;font-weight:400;font-size:12px;color:var(--dim)}

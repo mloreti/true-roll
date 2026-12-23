@@ -89,10 +89,11 @@ export function readLabSummary() {
   };
 }
 /** The Train tab's "Your reading" page. */
-export function readStatsHTML() {
+/** `after`: shown right under the handicap. */
+export function readStatsHTML(after = '') {
   const st = store(), R = st.reps, B = R.filter(r => r.d === 'break'), F = R.filter(r => r.d === 'fall');
   const fall = F.length ? `<p class="rinsight">Fall line: ${F.length} reads, average ${avg(F, r => r.deg).toFixed(0)}° off.${F.filter(r => r.deg > 90).length ? ` ${F.filter(r => r.deg > 90).length} picked the high side.` : ''}</p>` : '';
-  return `${hcpCard(readingHandicap(R), R.length)}
+  return `${hcpCard(readingHandicap(R), R.length)}${after}
     ${B.length >= 3 ? `<h4>Break call · last ${Math.min(60, B.length)} reads</h4>${insight(B.slice(-60))}${breakTable(B.slice(-60))}` : `<p class="rinsight">Make at least 3 Break call reads to see which putts you misread.</p>`}
     ${fall}`;
 }
