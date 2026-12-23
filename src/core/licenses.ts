@@ -1,4 +1,4 @@
-// License (career) structure: five tour cards of stroke tests, plus the Draw the Break challenge (Train tab).
+// License (career) structure: five tour cards of five stroke tests each, plus the Draw the Break challenge (Train tab).
 export type Metric = 'makes' | 'proximity' | 'strokes' | 'read';
 export type ReadLevel = 'full' | 'feet' | 'none';
 export interface Aids { dots: number; heat: number; contours: number; read: ReadLevel }
@@ -25,7 +25,8 @@ export const LICENSES: License[] = [
       { id: '1-1', name: 'Knee-Knockers', mode: 'strike', green: 'practice', pin: 'Center', balls: clock(4, 5, 18), metric: 'makes', medals: [3, 4, 5], desc: 'Five 4-footers around the clock. Firm pace, centered strike.' },
       { id: '1-2', name: 'Lag Basics', mode: 'strike', green: 'practice', pin: 'Back Left', balls: [[30, 45], [34, 70], [26, 20]], metric: 'proximity', medals: [4, 2.5, 1.5], desc: 'Three long putts. Leave yourself a tap-in.' },
       { id: '1-3', name: 'Up & Down the Hill', mode: 'strike', green: 'practice', pin: 'Center', balls: [[14, 0], [14, 180], [18, 20], [18, 200]], metric: 'proximity', medals: [3, 2, 1.2], desc: 'Alternate uphill and downhill putts. Feel the change in pace.' },
-      { id: '1-4', name: 'No Three-Putts', mode: 'strike', green: 'practice', pin: 'Front Right', balls: [[24, 300], [20, 250], [26, 285]], metric: 'strokes', medals: [7, 6, 5], desc: 'Hole out three balls. Par is two putts each.' },
+      { id: '1-4', name: 'Side-Hill Fives', mode: 'strike', green: 'practice', pin: 'Center', balls: [[5, 90], [5, 270], [6, 75], [6, 285], [5, 105]], metric: 'makes', medals: [2, 3, 4], desc: 'Five putts across the slope. Pick a spot on the high side and roll it there.' },
+      { id: '1-5', name: 'No Three-Putts', mode: 'strike', green: 'practice', pin: 'Front Right', balls: [[24, 300], [20, 250], [26, 285]], metric: 'strokes', medals: [7, 6, 5], desc: 'Hole out three balls. Par is two putts each.' },
     ]
   },
   {
@@ -34,7 +35,9 @@ export const LICENSES: License[] = [
     tests: [
       { id: '2-1', name: 'Gather Up', mode: 'strike', green: 'punchbowl', pin: 'Center', balls: [[30, 30], [34, 200], [30, 290]], metric: 'proximity', medals: [4, 2.5, 1.5], desc: 'Long putts off the punchbowl banks. Let the bowl feed the ball.' },
       { id: '2-2', name: 'Six-Footers', mode: 'strike', green: 'redan', pin: 'Back Left', balls: clock(6, 6, 10), metric: 'makes', medals: [3, 4, 5], desc: 'Six putts from 6 ft on a 2% slope. Commit to a line.' },
-      { id: '2-3', name: 'Redan Hole-Out', mode: 'strike', green: 'redan', pin: 'Front Right', balls: [[28, 240], [22, 300], [25, 200]], metric: 'strokes', medals: [7, 6, 5], desc: 'Three balls to hole out against the Redan slope.' },
+      { id: '2-3', name: 'Ladder Lag', mode: 'strike', green: 'redan', pin: 'Middle', balls: [[15, 40], [25, 60], [20, 220], [30, 240]], metric: 'proximity', medals: [3.5, 2.2, 1.4], desc: 'Four lengths, two downhill and two uphill. Match the pace to each one.' },
+      { id: '2-4', name: 'Bowl Eights', mode: 'strike', green: 'punchbowl', pin: 'Center', balls: clock(8, 6, 0), metric: 'makes', medals: [2, 3, 4], desc: 'Six 8-footers from the bottom of the bowl. Small breaks, every direction.' },
+      { id: '2-5', name: 'Redan Hole-Out', mode: 'strike', green: 'redan', pin: 'Front Right', balls: [[28, 240], [22, 300], [25, 200]], metric: 'strokes', medals: [7, 6, 5], desc: 'Three balls to hole out against the Redan slope.' },
     ]
   },
   {
@@ -44,7 +47,8 @@ export const LICENSES: License[] = [
       { id: '3-1', name: 'Through the Swale', mode: 'strike', green: 'biarritz', pin: 'Back Plateau', balls: [[58, 0], [54, 350], [56, 12]], metric: 'proximity', medals: [6, 4, 2.5], desc: 'Front plateau to back plateau, through the Biarritz dip.' },
       { id: '3-2', name: 'Deck to Deck', mode: 'strike', green: 'plateau', pin: 'Back-Right Deck', balls: [[52, 300], [48, 310], [45, 290]], metric: 'proximity', medals: [6, 4, 2.5], desc: 'Climb out of the valley and stop it on the top deck.' },
       { id: '3-3', name: 'Ten-Foot Test', mode: 'strike', green: 'biarritz', pin: 'Front Plateau', balls: clock(10, 5, 0), metric: 'makes', medals: [2, 3, 4], desc: 'The tour average from 10 ft is ~40%. Beat it.' },
-      { id: '3-4', name: 'Championship Hole-Out', mode: 'strike', green: 'plateau', pin: 'Front-Left Deck', balls: [[40, 110], [32, 60], [36, 150]], metric: 'strokes', medals: [7, 6, 5], desc: 'Hole out three balls on the Double Plateau.' },
+      { id: '3-4', name: 'Valley Downhillers', mode: 'strike', green: 'plateau', pin: 'Low Valley', balls: [[25, 300], [22, 290], [27, 130]], metric: 'proximity', medals: [4, 2.5, 1.5], desc: 'Off the decks and down into the valley. Barely touch it.' },
+      { id: '3-5', name: 'Championship Hole-Out', mode: 'strike', green: 'plateau', pin: 'Front-Left Deck', balls: [[40, 110], [32, 60], [36, 150]], metric: 'strokes', medals: [7, 6, 5], desc: 'Hole out three balls on the Double Plateau.' },
     ]
   },
   {
@@ -54,7 +58,8 @@ export const LICENSES: License[] = [
       { id: '4-1', name: 'Shoulder Speed', mode: 'strike', green: 'crown', pin: 'Back Shoulder', balls: [[30, 320], [26, 295], [28, 340]], metric: 'proximity', medals: [4, 2.5, 1.5], desc: 'Over the crown and down the shoulder at 13 on the Stimp.' },
       { id: '4-2', name: 'Tier Lag', mode: 'strike', green: 'bermuda', pin: 'Front Tier', balls: [[50, 180], [46, 170], [44, 190]], metric: 'proximity', medals: [5, 3, 2], desc: 'Back tier to front tier — down the ramp, into the grain.' },
       { id: '4-3', name: 'Circle Game', mode: 'strike', green: 'crown', pin: 'Crown', balls: clock(5, 8, 0), metric: 'makes', medals: [5, 6, 7], desc: 'Eight 5-footers around the top of the turtleback.' },
-      { id: '4-4', name: 'Tour Hole-Out', mode: 'strike', green: 'bermuda', pin: 'Back Tier', balls: [[30, 0], [26, 330], [32, 20]], metric: 'strokes', medals: [7, 6, 5], desc: 'Up the tier, three balls, hole them all.' },
+      { id: '4-4', name: 'Grain Eights', mode: 'strike', green: 'bermuda', pin: 'Front Tier', balls: clock(8, 6, 0), metric: 'makes', medals: [2, 3, 4], desc: 'Six 8-footers around the hole. The grain runs west: into it is slow, down it is quick.' },
+      { id: '4-5', name: 'Tour Hole-Out', mode: 'strike', green: 'bermuda', pin: 'Back Tier', balls: [[30, 0], [26, 330], [32, 20]], metric: 'strokes', medals: [7, 6, 5], desc: 'Up the tier, three balls, hole them all.' },
     ]
   },
   {
@@ -64,7 +69,8 @@ export const LICENSES: License[] = [
       { id: '5-1', name: 'Glass Downhillers', mode: 'strike', green: 'crown', pin: 'Left Shoulder', balls: [[10, 90], [12, 70], [11, 110]], metric: 'makes', medals: [1, 2, 3], desc: 'Downhill off the crown at 14. Just get it rolling.' },
       { id: '5-2', name: 'Swale Lag', mode: 'strike', green: 'biarritz', pin: 'Front Plateau', balls: [[60, 180], [56, 170], [62, 190]], metric: 'proximity', medals: [6, 4, 2.5], desc: 'Back plateau to front, through the swale, downhill and fast.' },
       { id: '5-3', name: 'Pressure Threes', mode: 'strike', green: 'punchbowl', pin: 'Back', balls: clock(3, 10, 0), metric: 'makes', medals: [8, 9, 10], desc: 'Ten 3-footers. Miss one and silver is the best you can do.' },
-      { id: '5-4', name: 'Final Round', mode: 'strike', green: 'plateau', pin: 'Back Left', balls: [[35, 120], [42, 90], [28, 60], [38, 30]], metric: 'strokes', medals: [9, 8, 7], desc: 'Four balls to hole out on the Double Plateau. Win the major.' },
+      { id: '5-4', name: 'Redan Slide', mode: 'strike', green: 'redan', pin: 'Back Left', balls: [[25, 60], [30, 80], [35, 70]], metric: 'proximity', medals: [5, 3, 2], desc: 'Long downhill sliders on the Redan at 14. Start it well right and let it fall.' },
+      { id: '5-5', name: 'Final Round', mode: 'strike', green: 'plateau', pin: 'Back Left', balls: [[35, 120], [42, 90], [28, 60], [38, 30]], metric: 'strokes', medals: [9, 8, 7], desc: 'Four balls to hole out on the Double Plateau. Win the major.' },
     ]
   },
 ];
@@ -84,4 +90,7 @@ export const DRAW_CHALLENGE: License = {
   ],
 };
 /** Old test id → new, from when the draw tests left the tour cards. Saved medals and bests are moved once. */
+/** When each card grew to five tests, its hole-out moved to x-5. Cards earned before that stay earned. */
+export const TEST_ID_MOVES_3: Record<string, string> = { '1-4': '1-5', '2-3': '2-5', '3-4': '3-5', '4-4': '4-5', '5-4': '5-5' };
+export const CARD_TESTS_BEFORE_5: Record<string, string[]> = { AM: ['1-1', '1-2', '1-3', '1-4'], CL: ['2-1', '2-2', '2-3'], CH: ['3-1', '3-2', '3-3', '3-4'], TO: ['4-1', '4-2', '4-3', '4-4'], MA: ['5-1', '5-2', '5-3', '5-4'] };
 export const TEST_ID_MOVES: Record<string, string> = { '1-1': '1-1', '1-3': '1-2', '1-4': '1-3', '1-5': '1-4', '2-2': '2-1', '2-3': '2-2', '2-5': '2-3', '3-1': '3-1', '3-3': '3-2', '3-4': '3-3', '3-5': '3-4', '4-2': '4-1', '4-3': '4-2', '4-4': '4-3', '4-5': '4-4', '5-2': '5-1', '5-3': '5-2', '5-4': '5-3', '5-5': '5-4', '1-2': 'D-1', '2-1': 'D-2', '2-4': 'D-3', '3-2': 'D-4', '4-1': 'D-5', '5-1': 'D-6' };

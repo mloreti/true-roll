@@ -89,7 +89,7 @@ export function viewPreset(name: string, instant = false, from: Pt | null = null
     pos = mid.clone().addScaledVector(low, Math.max(dist * 0.55, 2.5)).add(new THREE.Vector3(0, 0.55, 0)); tgt = mid.clone();
   }
   else if (name === 'top') { pos = mid.clone().add(new THREE.Vector3(0, Math.max(dist * 1.7 / freeFrac().y + 1.5, 4), 0)).addScaledVector(D, -Math.max(dist * 0.12, 0.3)); tgt = mid.clone(); }
-  else if (name === 'reveal') { pos = b.clone().addScaledVector(D, -Math.max(1.4, dist * 0.18)).add(new THREE.Vector3(0, Math.max(0.8, dist * 0.16), 0)); tgt = b.clone().lerp(hv, 0.72); } // raised, behind the ball: lines that part by inches stay apart
+  else if (name === 'reveal') { const k = 1 / freeFrac().y; pos = b.clone().addScaledVector(D, -Math.max(1.4, dist * 0.18) * k).add(new THREE.Vector3(0, Math.max(0.8, dist * 0.16) * k, 0)); tgt = b.clone().lerp(hv, 0.72 - 0.2 * (1 - 1 / k)); } // pulled back when a panel covers part of the screen // raised, behind the ball: lines that part by inches stay apart
   else if (name === 'ball') { pos = b.clone().addScaledVector(D, -0.45).add(new THREE.Vector3(0, 0.12, 0)); tgt = b.clone().addScaledVector(D, 2); }
   else if (name === 'overview') { pos = new THREE.Vector3(0, T.bound * 0.9, T.bound * 1.5); tgt = new THREE.Vector3(0, 0, 0); }
   cam.follow = false;

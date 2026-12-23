@@ -4,7 +4,7 @@ import { dailyHistoryHTML, dailySummary, dayNumber, fmtSG, openDaily, roundFor, 
 import { LESSON_LIST, lessonState, startLesson } from './lessons';
 import { readLabSummary, readStatsHTML, startReadLab } from './readLab';
 import { REAL, ensureGreen, loadRealIndex } from './realGreens';
-import { briefTest, fmtMetric, licUnlocked, medalTargets, showLicenses, startPractice } from './sessions';
+import { briefTest, cardEarned, fmtMetric, licUnlocked, medalTargets, showLicenses, startPractice } from './sessions';
 import { S, SAVE, terrainFor } from './state';
 import { fullGreenFrame, greenImage } from './briefMap';
 import { mountTips, tipsHTML } from './tips';
@@ -76,7 +76,7 @@ function drawPage() {
 }
 function careerInfo() {
   const cnt = { gold: 0, silver: 0, bronze: 0 }; let total = 0, earned = 0, next = -1;
-  LICENSES.forEach((L, i) => { L.tests.forEach(t => { total++; const m = SAVE.medals[t.id]; if (m) cnt[m]++; }); if (L.tests.every(t => SAVE.medals[t.id])) earned++; else if (next < 0 && licUnlocked(i)) next = i; });
+  LICENSES.forEach((L, i) => { L.tests.forEach(t => { total++; const m = SAVE.medals[t.id]; if (m) cnt[m]++; }); if (cardEarned(L)) earned++; else if (next < 0 && licUnlocked(i)) next = i; });
   return { cnt, total, earned, next };
 }
 function careerTab() {

@@ -1,5 +1,5 @@
 // Practice and tour-card test sessions, the Tour Cards screen and menus.
-import { DRAW_CHALLENGE, FT, GREENS, LICENSES, METRICS, TEMPLATE_KEYS, TEST_ID_MOVES, ballFromSpec } from '../core';
+import { DRAW_CHALLENGE, FT, GREENS, LICENSES, METRICS, TEMPLATE_KEYS, TEST_ID_MOVES, TEST_ID_MOVES_3, CARD_TESTS_BEFORE_5, ballFromSpec } from '../core';
 import { menuGo } from './menu';
 import { REAL, loadRealIndex } from './realGreens';
 import { SHADES, applyAids, setRelief, shade } from './aids';
@@ -25,6 +25,15 @@ if (!SAVE.testIds2) {
   for (const [o, n] of Object.entries(TEST_ID_MOVES)) { if (SAVE.medals[o]) M[n] = SAVE.medals[o]; if (SAVE.best[o] != null) B[n] = SAVE.best[o]; }
   SAVE.medals = M; SAVE.best = B; SAVE.testIds2 = true; persist();
 }
+// Every card grew to five tests and the hole-outs moved to x-5. Remember the cards already earned so no one loses an unlock.
+if (!SAVE.testIds3) {
+  SAVE.cards ||= {};
+  for (const [c, ids] of Object.entries(CARD_TESTS_BEFORE_5)) if (ids.every(id => SAVE.medals[id])) SAVE.cards[c] = true;
+  const mv = (o: Record<string, any>) => { const r = {}; for (const [k, v] of Object.entries(o)) r[TEST_ID_MOVES_3[k] || k] = v; return r; };
+  SAVE.medals = mv(SAVE.medals); SAVE.best = mv(SAVE.best); SAVE.testIds3 = true; persist();
+}
+/** A card is earned with a medal on every test, or if it was earned before new tests were added. */
+export const cardEarned = (L) => !!SAVE.cards?.[L.id] || L.tests.every(t => SAVE.medals[t.id]);
 const isCard = (lic) => LICENSES.includes(lic);
 /** Back to where a test was picked: the tour cards, or the challenge list on the Train tab. */
 function backToList(lic) { if (isCard(lic)) showLicenses(); else { showMenu(); menuGo('train', 'draw'); } }
@@ -111,7 +120,7 @@ export function finishTest() {
   const better = METRICS[t.metric].better === 'high';
   if (SAVE.best[t.id] == null || (better ? v > SAVE.best[t.id] : v < SAVE.best[t.id])) SAVE.best[t.id] = v;
   persist();
-  const lic = S.lic, licDone = lic.tests.every(x => SAVE.medals[x.id]);
+  const lic = S.lic, wasEarned = isCard(lic) && cardEarned(lic), licDone = lic.tests.every(x => SAVE.medals[x.id]);
   const idx = lic.tests.indexOf(t), nextT = lic.tests[idx + 1];
   let rows = S.results.map((r, i) => `<tr><td>Ball ${i + 1}</td><td>${t.metric === 'read' ? 'Score ' + Math.round(r.read) : t.metric === 'strokes' ? r.strokes + ' strokes' : r.firstHoled ? 'Holed' : fmtFI(r.firstProx) + ' away'}</td></tr>`).join('');
   const mt = METRICS[t.metric];
@@ -122,7 +131,7 @@ export function finishTest() {
     <div style="text-align:center" class="small">${mt.label}: <b style="color:var(--txt)">${fmtMetric(t.metric, v, t)}</b> · Targets: ${medalTargets(t)}</div>
     <table>${rows}</table>
     ${licDone && improved && !isCard(lic) ? `<p style="color:var(--gold)">🏆 ${lic.name} complete: every read has a medal.</p>` : ''}
-    ${licDone && improved && isCard(lic) ? `<p style="color:var(--gold)">🏆 ${lic.name} Card earned${LICENSES[LICENSES.indexOf(lic) + 1] ? ' — ' + LICENSES[LICENSES.indexOf(lic) + 1].name + ' Card unlocked!' : '!'}</p>` : ''}
+    ${licDone && improved && isCard(lic) && !wasEarned ? `<p style="color:var(--gold)">🏆 ${lic.name} Card earned${LICENSES[LICENSES.indexOf(lic) + 1] ? ' — ' + LICENSES[LICENSES.indexOf(lic) + 1].name + ' Card unlocked!' : '!'}</p>` : ''}
     <div class="btns"><button data-act="lic">${isCard(lic) ? 'Tour Cards' : 'All reads'}</button><button data-act="retry">Retry</button>${nextT ? `<button class="primary" data-act="nexttest">Next: ${nextT.name} ▶</button>` : ''}</div>`,
     { retry: () => { closeModal(); startTest(lic, t); }, nexttest: () => { closeModal(); briefTest(lic, nextT); }, lic: () => { closeModal(); backToList(lic); } });
 }
@@ -169,14 +178,14 @@ export function briefTest(lic, t) {
   const T = terrainFor(t.green), pin = g.pins[t.pin], hole = { x: pin[0], z: pin[1] };
   requestAnimationFrame(() => drawGreenMap($('briefMap') as HTMLCanvasElement, T, hole, t.balls.map(b => ballFromSpec(T, hole, b)), !!a.contours));
 }
-export function licUnlocked(i) { return SAVE.settings.unlockAll || i === 0 || LICENSES[i - 1].tests.every(t => SAVE.medals[t.id]); }
+export function licUnlocked(i) { return SAVE.settings.unlockAll || i === 0 || cardEarned(LICENSES[i - 1]); }
 export function showLicenses() {
   S.screen = 'licenses'; S.ctx = null; $('hud').classList.add('hidden'); $('menu').classList.add('hidden'); $('licenses').classList.remove('hidden');
   menuScene();
   const cnt = { gold: 0, silver: 0, bronze: 0 }; let total = 0, earned = 0, nextUp = -1;
   LICENSES.forEach((L, i) => {
     L.tests.forEach(t => { total++; const m = SAVE.medals[t.id]; if (m) cnt[m]++; });
-    if (L.tests.every(t => SAVE.medals[t.id])) earned++; else if (nextUp < 0 && licUnlocked(i)) nextUp = i;
+    if (cardEarned(L)) earned++; else if (nextUp < 0 && licUnlocked(i)) nextUp = i;
   });
   const passed = cnt.gold + cnt.silver + cnt.bronze;
   $('licSummary').innerHTML = `
@@ -185,7 +194,7 @@ export function showLicenses() {
     <div class="lsum lbar"><i style="width:${(passed / total * 100).toFixed(1)}%"></i><span>${passed}/${total} tests passed</span></div>`;
   $('licGrid').innerHTML = LICENSES.map((L, i) => {
     const un = licUnlocked(i), done = L.tests.filter(t => SAVE.medals[t.id]).length;
-    const allGold = L.tests.every(t => SAVE.medals[t.id] === 'gold'), complete = done === L.tests.length;
+    const allGold = L.tests.every(t => SAVE.medals[t.id] === 'gold'), complete = cardEarned(L);
     const state = !un ? '<span class="lstate lock">🔒 Locked</span>' : allGold ? '<span class="lstate gold">★ All gold</span>' : complete ? '<span class="lstate done">✓ Earned</span>' : i === nextUp ? '<span class="lstate next">Next up</span>' : '';
     const segs = L.tests.map(t => `<i class="${SAVE.medals[t.id] || ''}"></i>`).join('');
     return `<div class="lrow ${un ? '' : 'locked'} ${i === nextUp ? 'current' : ''}" style="--lc:${L.color}">

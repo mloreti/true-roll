@@ -558,7 +558,7 @@ function head() {
   const pills = L.steps.map((st, j) => { const r = PS.log[j]; return `<button data-step="${j}" class="${j === PS.step ? 'on' : ''} ${st.test ? 'test' : ''}">${r?.done ? (r.holed ? '<i class="ok">✓</i>' : '<i>•</i>') : `<i>${j + 1}</i>`}${st.tag}</button>`; }).join('');
   return `<div class="lphead"><span>Lesson ${ST.i + 1} of ${LESSONS.length}</span><button data-l="all" class="x">All lessons</button></div>
     <h3>${L.title}</h3>
-    <div class="lsteps">${pills}<button data-step="${n}" class="${atEnd() ? 'on' : ''}"><i>★</i>Results</button></div>`;
+    <div class="lsteps">${pills}<button data-step="${n}" class="${atEnd() ? 'on' : ''}"><i>★</i>Results</button><button data-l="all" class="lall">All lessons</button></div>`;
 }
 function renderStep() {
   const L = lesson(), k = PS.step, st = L.steps[k], s = PS.cache.get(k), el = $('lessonPanel'), r = PS.log[k];
@@ -590,8 +590,14 @@ function renderStep() {
   const btns = PS.done
     ? `<button class="primary" data-l="nstep">${k + 1 < L.steps.length ? 'Next putt ▶' : 'Finish ▶'} <kbd class="keysOnly">Enter</kbd></button><button data-l="putt" ${rolling || (st.spot && !PS.spot) ? 'disabled' : ''}>Putt again</button>`
     : `<button class="primary" data-l="putt" ${lk || rolling || (st.spot && !PS.spot) ? 'disabled' : ''}>Putt <kbd class="keysOnly">Enter</kbd></button>${showOk ? '<button data-l="show">Show me</button>' : ''}`;
+  const pills = el.querySelector('.lsteps')?.scrollLeft ?? 0;
   el.innerHTML = `${head()}${st.test && !PS.done ? '<p class="ltest">Final test · no hints</p>' : ''}<p class="lbody">${st.say}</p>${askH}${ctrl}${msg}${res}<div class="lbtns">${btns}</div>`;
+  // Phones: the panel is a short sheet, so keep the step pills where they were and bring new feedback into view.
+  const row = el.querySelector('.lsteps'); if (row) row.scrollLeft = pills;
+  const key = `${k}:${PS.tries}:${PS.done}:${PS.msg}`, f = el.querySelector('.lres, .lfeed') as HTMLElement | null;
+  if (key !== lastShown) { lastShown = key; if (f && el.scrollHeight > el.clientHeight) el.scrollTop = Math.max(0, f.offsetTop - 12); else el.scrollTop = 0; }
 }
+let lastShown = '';
 /** End of the lesson: stars, the one thing to remember, and where to go next. */
 function renderSummary() {
   const L = lesson(), n = L.steps.length, got = PS.log.reduce((a, r) => a + stars(r), 0), left = L.steps.filter((_, j) => !PS.log[j]?.done).length, nx = LESSONS[(ST.i + 1) % LESSONS.length];
@@ -601,6 +607,7 @@ function renderSummary() {
     <div class="ltake"><b>Remember</b> ${L.takeaway}</div>
     <div class="lsrows">${rows}</div>
     <div class="lbtns"><button class="primary" data-l="next">Next: ${nx.title} ▶ <kbd class="keysOnly">Enter</kbd></button><button data-l="lab">Experiment</button></div>`;
+  $('lessonPanel').scrollTop = 0; lastShown = '';
 }
 
 const CTRL = { side: { label: 'Side slope', min: 0.5, max: 4, step: 0.25, fmt: (v: number) => `${v}%` }, ft: { label: 'Length', min: 4, max: 35, step: 1, fmt: (v: number) => `${v} ft` }, stimp: { label: 'Stimp', min: 7, max: 14, step: 0.5, fmt: (v: number) => `${v}` } };
@@ -616,6 +623,7 @@ function renderLab(full: boolean) {
     <div id="lpTable">${table}</div>
     <div class="lbtns"><button class="primary" data-l="roll">Roll them <kbd class="keysOnly">Enter</kbd></button><button data-l="reset">Reset sliders</button><button data-l="unlab">◀ Results</button></div>
     <details class="lmore"><summary>How it works</summary><p>${L.body}</p></details>`;
+  el.scrollTop = 0; lastShown = '';
 }
 
 $('lessonPanel').addEventListener('input', e => {

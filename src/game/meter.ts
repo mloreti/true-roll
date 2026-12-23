@@ -1,5 +1,5 @@
 // Power slider: the player sets how hard to hit it (in flat-green feet), then the putter makes the stroke.
-import { FT, R_BALL, clamp, v0ForFlat } from '../core';
+import { FT, IDEAL_PAST, R_BALL, clamp, v0ForFlat } from '../core';
 import { aimOffsetIn, updateBottom } from './hud';
 import { shoot } from './shot';
 import { ac } from './sound';
@@ -15,11 +15,17 @@ export function meterMaxFt() { const D = distBH() / FT; return D < 8 ? Math.max(
 /** Thumb-centre position (CSS) for a fraction of the slider, matching the 18px thumb. */
 const tickLeft = (p: number) => `calc(9px + (100% - 18px) * ${clamp(p, 0, 1)})`;
 
-/** New putt: rescale the slider and start the power at the hole distance (kept when re-hitting the same putt). */
+/** Starting power: the hole distance, plus the ideal 17″ past on short putts (all of it up to 3 ft, fading out by 12 ft),
+ *  so a tap-in set to its own distance doesn't die on the lip. */
+export function defaultPowerFt() {
+  const D = distBH() / FT, extra = IDEAL_PAST / FT * clamp((12 - D) / 9, 0, 1);
+  return Math.max(1, Math.round((D + extra) * 2) / 2);
+}
+/** New putt: rescale the slider and start the power at the default (kept when re-hitting the same putt). */
 export function resetPower() {
   const key = [S.ball.x, S.ball.z, S.hole.x, S.hole.z].map(v => v.toFixed(3)).join();
   S.meterMax = meterMaxFt();
-  if (S.powerKey !== key) { S.powerKey = key; S.power = Math.round(distBH() / FT * 2) / 2; }
+  if (S.powerKey !== key) { S.powerKey = key; S.power = defaultPowerFt(); }
   S.power = clamp(S.power, 0.5, S.meterMax);
   const max = S.meterMax, step = max <= 12 ? 1 : max <= 25 ? 2.5 : max <= 50 ? 5 : 10; let h = '';
   for (let f = 0; f <= max + 1e-6; f += step) h += `<span style="left:${tickLeft(f / max)}">${f % 1 || (step === 1 && f % 2 && max > 10) ? '' : f}</span>`;
