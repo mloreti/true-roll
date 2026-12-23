@@ -1,10 +1,10 @@
 // Reading tips (Train tab): a break finder solved with the real physics, a break chart, a rule of thumb for working
-// out break in your head, and habits for reading greens on the course.
+// out break in your head, how much slope changes pace, and habits for reading greens on the course.
 import { FT, IDEAL_PAST, IN, makeTerrain, solveIdeal, type GreenDef } from '../core';
 
 const CUP = 4.25;
 const F = { ft: 12, side: 2, along: 0, stimp: 11 }; // along: + uphill to the hole, − downhill
-type Solved = { aim: number; path: number[][] };
+type Solved = { aim: number; path: number[][]; plays: number };
 const memo = new Map<string, Solved>();
 
 /** A straight-up green tilted `side` % across the putt and `along` % up (+) or down (−) toward the hole. */
@@ -13,7 +13,7 @@ function solve(ft: number, side: number, along: number, stimp: number): Solved {
   const s = side / 100, a = along / 100, dz = ft * FT, R = dz / 2 + 5;
   const def: GreenDef = { name: `Tips ${key}`, style: 'Test green', grass: 'Bentgrass', stimp, falloff: 0.15, stripe: 0.4, shape: { rx: R, rz: R, rot: 0, harm: [] }, bunkers: [], h: (x, z) => s * x - a * z, pins: {} };
   const id = solveIdeal(makeTerrain(def), stimp, { x: 0, z: dz / 2 }, { x: 0, z: -dz / 2 }, IDEAL_PAST);
-  const out = { aim: Math.abs(id.aimOffset / IN), path: id.path.path };
+  const out = { aim: Math.abs(id.aimOffset / IN), path: id.path.path, plays: id.playsLike / FT };
   memo.set(key, out); return out;
 }
 
@@ -110,6 +110,42 @@ const TIPS: { h: string; tips: [string, string][] }[] = [
 ];
 const courseHTML = () => `<div class="tgroups">${TIPS.map(g => `<section><h4>${g.h}</h4>${g.tips.map(([t, d]) => `<div class="ttip"><b>${t}</b><p>${d}</p></div>`).join('')}</section>`).join('')}</div>`;
 
+// Pace on slopes. Slope adds to (uphill) or takes from (downhill) the green's own friction, so the change is a fixed
+// share of the length per 1% of slope: about (Stimp + 4)% in the physics, a little more on short putts.
+const P = { ft: 15, along: 2, stimp: 11 };
+const PS = {
+  ft: { label: 'Length', min: 3, max: 40, step: 1, fmt: (v: number) => `${v} ft` },
+  along: { label: 'Slope', min: -4, max: 4, step: 0.5, fmt: alongText },
+  stimp: { label: 'Green speed', min: 8, max: 13, step: 0.5, fmt: (v: number) => `Stimp ${v}` },
+} as const;
+type PKey = keyof typeof PS;
+const per1 = (stimp: number) => stimp + 4;
+const ftTxt = (v: number) => { if (v < 0.75) return 'under 1 ft'; const h = Math.round(v * 2) / 2, w = Math.floor(h); return `${w || (h % 1 ? '' : 0)}${h % 1 ? '½' : ''} ft`; };
+function speedHTML() {
+  return `<div class="tfind">
+    <div class="tctl">${(Object.keys(PS) as PKey[]).map(k => { const c = PS[k]; return `<label>${c.label}<input type="range" data-p="${k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${P[k]}"><b>${c.fmt(P[k])}</b></label>`; }).join('')}</div>
+    <div class="tout" id="pOut"></div>
+  </div>
+  <div class="trule tspeed">
+    <div class="tformula"><p class="tbig">Each 1% of slope ≈ (Stimp + 4)% of the length</p><p>Uphill, hit it that much harder. Downhill, that much softer. On a Stimp 11 green that is about 15% per 1%.</p>
+      <p class="tmath">15 ft, 2% uphill, Stimp 11: 15% × 2 = 30% → hit it like <b>19½ ft</b>.</p></div>
+    <div class="tadj">
+      <div><b>Downhill bites</b><p>At Stimp 13, a 10-footer 3% downhill plays like about 4½ ft. Pick a spot short and just get it rolling.</p></div>
+      <div><b>Uphill forgives</b><p>The slope slows the ball near the hole, so you can be firm. Missing short uphill is the waste.</p></div>
+      <div><b>Pace changes break</b><p>Uphill putts break less and downhill putts break more. See the Rule of thumb tab.</p></div>
+    </div>
+    <p class="small dim">“Hit it like” is the length of a level putt with the same pace: set the power slider in the game to it. The rule lands within a few percent of the physics; short putts take a touch more.</p>
+  </div>`;
+}
+function speedOut() {
+  const r = solve(P.ft, 0, P.along, P.stimp), pct = per1(P.stimp) * Math.abs(P.along), sign = P.along > 0 ? 1 : -1, head = P.ft * (1 + sign * pct / 100);
+  const max = Math.max(P.ft, r.plays, 1), bar = (v: number, c: string, t: string) => `<div class="tbarrow"><span>${t}</span><i style="width:${(100 * v / max).toFixed(1)}%;background:${c}"></i><b>${ftTxt(v)}</b></div>`;
+  const verdict = !P.along ? 'Level: hit it its own length.' : `${P.along > 0 ? 'Firmer' : 'Softer'}: ${Math.round(Math.abs(r.plays / P.ft - 1) * 100)}% ${P.along > 0 ? 'more' : 'less'} than a level putt`;
+  return `<div class="tres tsp"><span>Hit it like</span><b>${ftTxt(r.plays)}</b><em>${verdict}</em>
+    <div class="tbars">${bar(P.ft, 'rgba(255,255,255,.35)', 'Distance')}${bar(r.plays, P.along > 0 ? 'var(--bronze)' : P.along < 0 ? 'var(--acc2)' : 'var(--acc)', 'Plays like')}</div>
+    <div class="tform"><span>In your head</span>${P.along ? `<p>(${num(P.stimp)} + 4)% × ${num(Math.abs(P.along))} = ${num(Math.round(pct * 10) / 10)}% ${P.along > 0 ? 'more' : 'less'}</p><p>${P.ft} ft → <b>${ftTxt(Math.max(0, head))}</b></p>` : `<p>No slope: <b>${P.ft} ft</b></p>`}</div></div>`;
+}
+
 const CHART_STIMP = [9, 10, 11, 12, 13];
 const chartPage = () => `<div class="tbar"><span>Green speed</span>${CHART_STIMP.map(v => `<button data-cs="${v}" class="${v === F.stimp ? 'on' : ''}">${v}</button>`).join('')}</div>
   <div id="tChart">${chartHTML(F.stimp, false)}</div><p class="small dim">Aim for level putts, from the centre of the hole. One cup is 4¼″.</p>`;
@@ -118,6 +154,7 @@ const TABS = [
   { id: 'find', label: 'Break finder', sub: 'Set up a putt and see where to aim.' },
   { id: 'rule', label: 'Rule of thumb', sub: 'One formula to remember, then adjust for green speed and uphill or downhill.' },
   { id: 'chart', label: 'Break chart', sub: 'The aim for common lengths and slopes at a glance.' },
+  { id: 'speed', label: 'Uphill & downhill', sub: 'How much harder or softer to hit it when the putt climbs or falls.' },
   { id: 'course', label: 'On the course', sub: 'Nine habits of good green readers.' },
 ] as const;
 type Tab = typeof TABS[number]['id'];
@@ -125,7 +162,7 @@ let tab: Tab = 'find';
 
 function tabBody() {
   const t = TABS.find(x => x.id === tab);
-  return `<p class="tsub">${t.sub}</p>${tab === 'find' ? finderHTML() : tab === 'rule' ? ruleHTML() : tab === 'chart' ? chartPage() : courseHTML()}`;
+  return `<p class="tsub">${t.sub}</p>${tab === 'find' ? finderHTML() : tab === 'rule' ? ruleHTML() : tab === 'chart' ? chartPage() : tab === 'speed' ? speedHTML() : courseHTML()}`;
 }
 export function tipsHTML() {
   return `<div class="tips"><div class="ttabs" role="tablist">${TABS.map(t => `<button role="tab" data-tt="${t.id}" class="${t.id === tab ? 'on' : ''}">${t.label}</button>`).join('')}</div>
@@ -147,7 +184,9 @@ let pend = 0;
 function refresh() {
   const me = ++pend;
   requestAnimationFrame(() => setTimeout(() => {
-    if (me !== pend) return; const o = document.getElementById('tOut'); if (o) o.innerHTML = outHTML();
+    if (me !== pend) return;
+    const o = document.getElementById('tOut'); if (o) o.innerHTML = outHTML();
+    const p = document.getElementById('pOut'); if (p) p.innerHTML = speedOut();
   }, 0));
 }
 function showTab() {
@@ -156,6 +195,7 @@ function showTab() {
   document.querySelectorAll<HTMLElement>('.ttabs [data-tt]').forEach(x => x.classList.toggle('on', x.dataset.tt === tab));
   if (tab === 'find') { const o = document.getElementById('tOut'); if (o) o.innerHTML = '<p class="small dim">Working it out…</p>'; refresh(); }
   if (tab === 'chart') fillChart(F.stimp);
+  if (tab === 'speed') { const o = document.getElementById('pOut'); if (o) o.innerHTML = '<p class="small dim">Working it out…</p>'; refresh(); }
 }
 
 /** Wire up the page after the menu renders it. */
@@ -168,8 +208,10 @@ export function mountTips() {
     else if (b.dataset.cs) { b.blur(); F.stimp = +b.dataset.cs; showTab(); }
   });
   root.addEventListener('input', e => {
-    const t = e.target as HTMLInputElement, k = t.dataset.t as Key; if (!k) return;
-    F[k] = +t.value; (t.nextElementSibling as HTMLElement).textContent = SL[k].fmt(F[k]);
+    const t = e.target as HTMLInputElement, k = t.dataset.t as Key, q = t.dataset.p as PKey;
+    if (k) { F[k] = +t.value; (t.nextElementSibling as HTMLElement).textContent = SL[k].fmt(F[k]); }
+    else if (q) { P[q] = +t.value; (t.nextElementSibling as HTMLElement).textContent = PS[q].fmt(P[q]); }
+    else return;
     refresh();
   });
 }

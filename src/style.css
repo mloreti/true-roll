@@ -552,6 +552,14 @@ html.touch .dh{width:28px;height:28px;left:-14px;top:-14px;border-width:3px}
 .tres span{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .tres>b{font-size:44px;line-height:1.05;color:var(--gold);font-variant-numeric:tabular-nums}
 .tres em{font-style:normal;font-size:13px;color:#cfdcd3}
+.tres.tsp{width:260px}
+#pOut{min-height:0}
+.tbars{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.tbarrow{display:grid;grid-template-columns:74px 1fr 48px;align-items:center;gap:8px}
+.tbarrow span{font-size:10.5px;letter-spacing:.06em}
+.tbarrow i{display:block;height:9px;border-radius:5px;min-width:3px;transition:width .2s}
+.tbarrow b{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.tspeed{margin-top:22px}
 .tform{margin-top:14px;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.25);font-variant-numeric:tabular-nums}
 .tform span{display:block;margin-bottom:4px}
 .tform p{margin:2px 0 0;font-size:13.5px;color:#cfdcd3;white-space:nowrap}.tform b{color:var(--txt)}
@@ -580,7 +588,7 @@ html.touch .dh{width:28px;height:28px;left:-14px;top:-14px;border-width:3px}
 .tgroups section{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.tgroups h4{grid-column:1/-1}
 .ttip{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
 .ttip b{font-size:13.5px}.ttip p{margin:4px 0 0;font-size:13px;line-height:1.45;color:#cfdcd3}
-@media (max-width:640px){.tfind{grid-template-columns:1fr}.tres{width:auto;flex:1;min-width:0}.tctl label{grid-template-columns:80px 1fr 84px}.tout{min-height:0}.tgroups section,.tadj{grid-template-columns:1fr}.ttabs button{min-width:calc(50% - 3px)}}
+@media (max-width:640px){.tfind{grid-template-columns:1fr}.tres,.tres.tsp{width:auto;flex:1;min-width:0}.tctl label{grid-template-columns:80px 1fr 84px}.tout{min-height:0}.tgroups section,.tadj{grid-template-columns:1fr}.ttabs button{min-width:calc(50% - 3px)}}
 
 /* ===== Daily history ===== */
 .mcard .mlink{position:absolute;top:16px;right:18px;z-index:1;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:none;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.35);color:var(--txt);border:1px solid var(--line)}
