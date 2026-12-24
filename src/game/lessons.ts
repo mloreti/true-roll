@@ -521,6 +521,8 @@ function drawLane(k: number, r: Result) {
   }
 }
 
+/** True while the lab's balls are rolling (the frame loop keeps rendering). */
+export const lessonRolling = () => !!ST.roll;
 /** Per frame: the lab's rolling balls and floating lane labels. */
 export function updateLesson(dt: number) {
   if (S.ctx !== 'lesson' || !ST.setup) return;

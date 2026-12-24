@@ -14,24 +14,35 @@ import { updateMeter } from './game/meter';
 import { updateDrawHandles } from './game/drawLine';
 import { initMinimap, updateMinimap } from './game/minimap';
 import { updateAnim } from './game/shot';
-import { updateViewOffset } from './game/viewOffset';
-import { updateLesson } from './game/lessons';
+import { updateViewOffset, viewOffsetMoving } from './game/viewOffset';
+import { lessonRolling, updateLesson } from './game/lessons';
 import { S, SAVE } from './game/state';
-import { updateDots } from './render/dots';
+import { dots, updateDots } from './render/dots';
 import { SC, VH, camera, controls, sun, sunDir } from './render/engine';
 import { updateBlob, updateFlag } from './render/props';
 import { U } from './render/terrainMesh';
 import { loadPhotoTextures, loadSky } from './render/photo';
-let last = performance.now(), menuAng = 0;
+let last = performance.now(), menuAng = 0, lastInput = 0, wasBusy = false;
+// Render on demand: full rate (capped near 60 fps) only while something moves; a slow refresh otherwise.
+const markActive = () => { lastInput = performance.now(); };
+for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown', 'keyup', 'resize', 'touchmove']) addEventListener(ev, markActive, { capture: true, passive: true });
+controls.addEventListener('change', markActive); // includes orbit damping after the pointer is released
+const GAP_BUSY = 12, GAP_MENU = 48, GAP_IDLE = 250; // ms between rendered frames
+function busy(now: number) {
+  return now - lastInput < 1200 || !!cam.intro || !!cam.tween || !!S.meter || !!S.anim || dots.visible || lessonRolling() || viewOffsetMoving();
+}
 function frame(now: number) {
   requestAnimationFrame(frame);
-  trackFrame(now - last);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (S.screen !== 'game' && S.T) { // slow fly-around in menus
+  const gapMs = now - last, inGame = S.screen === 'game', b = inGame && busy(now);
+  if (gapMs < (!inGame ? GAP_MENU : b ? GAP_BUSY : GAP_IDLE)) return;
+  if (b && wasBusy) trackFrame(gapMs); // dynamic resolution only judges full-rate frames
+  wasBusy = b;
+  const dt = Math.min(0.05, gapMs / 1000); last = now;
+  if (!inGame && S.T) { // slow fly-around in menus
     menuAng += dt * 0.05; const R = S.T.bound * 1.25;
     camera.position.set(Math.sin(menuAng) * R, 4.5 + Math.sin(menuAng * 0.7), Math.cos(menuAng) * R); controls.target.set(0, 0, 0); cam.tween = null;
   }
-  updateCam(dt); updateMeter(now); updateAnim(dt); updateLesson(dt); updateDots(dt); updateFlag(now); updateBlob();
+  updateCam(dt); updateMeter(now); updateAnim(dt); updateLesson(dt); updateDots(dt); if (b || !inGame) updateFlag(now); updateBlob();
   controls.update();
   if (S.T) { const gy = VH(S.T, camera.position.x, camera.position.z) + 0.1; if (camera.position.y < gy) camera.position.y = gy; }
   const tgt = controls.target;

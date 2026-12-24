@@ -32,6 +32,8 @@ export function freeFrac() {
 const apply = () => { if (!ox && !oy) camera.clearViewOffset(); else camera.setViewOffset(innerWidth, innerHeight, ox, oy, innerWidth, innerHeight); };
 addEventListener('resize', apply);
 
+/** True while the view offset is still easing toward its target. */
+export const viewOffsetMoving = () => ox !== want.x || oy !== want.y;
 export function updateViewOffset() {
   if (n++ % 10 === 0) {
     if ((COMPACT.matches || S.ctx === 'lesson') && S.screen === 'game') { const [l, t, r, b] = clearRect(); want = { x: innerWidth / 2 - (l + r) / 2, y: Math.max(0, innerHeight / 2 - (t + b) / 2) }; }
