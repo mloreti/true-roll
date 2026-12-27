@@ -538,6 +538,7 @@ html.touch .dh{width:28px;height:28px;left:-14px;top:-14px;border-width:3px}
 .ttabs button.on{background:var(--gold);border-color:var(--gold);color:#0b120d}
 .tpanel{animation:mfade .2s ease}
 .tsub{margin:0 0 16px;font-size:14px;color:var(--dim)}
+.thead{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:16px}.thead .tsub,.thead .tbar{margin:0}
 .tfind{display:grid;grid-template-columns:minmax(240px,1fr) auto;gap:28px;align-items:center}
 .tctl{display:flex;flex-direction:column;gap:12px}
 .tctl label{display:grid;grid-template-columns:92px 1fr 96px;align-items:center;gap:10px;font-size:13px;color:var(--dim)}
@@ -555,7 +556,7 @@ html.touch .dh{width:28px;height:28px;left:-14px;top:-14px;border-width:3px}
 .tres.tsp{width:260px}
 #pOut{min-height:0}
 .tbars{display:flex;flex-direction:column;gap:6px;margin-top:12px}
-.tbarrow{display:grid;grid-template-columns:74px 1fr 48px;align-items:center;gap:8px}
+.tbarrow{display:grid;grid-template-columns:74px 1fr 66px;align-items:center;gap:8px}
 .tbarrow span{font-size:10.5px;letter-spacing:.06em}
 .tbarrow i{display:block;height:9px;border-radius:5px;min-width:3px;transition:width .2s}
 .tbarrow b{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
