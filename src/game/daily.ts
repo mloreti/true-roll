@@ -187,25 +187,49 @@ async function share(day: number) {
 let tick = 0;
 export function showDailyResults(day = dayNumber()) {
   const R = roundFor(day), H = store()[day].holes, sg = sgOf(H);
-  const rows = H.map((h, i) => { const d = R.holes[i]; return `<tr><td>${square(h)} ${i + 1}</td><td>${GREENS[d.green].name}</td><td>${fmtFI(d.ft * FT)}</td><td>${h.strokes}${h.penalty ? '*' : ''}</td><td style="color:${h.sg >= 0 ? 'var(--acc)' : '#ff8a7a'}">${fmtSG(h.sg)}</td></tr>`; }).join('');
+  const rows = H.map((h, i) => { const d = R.holes[i]; return `<tr><td>${square(h)} ${i + 1}</td><td>${GREENS[d.green].name}</td><td>${fmtFI(d.ft * FT)}</td><td>${h.strokes}${h.penalty ? '*' : ''}</td><td style="color:${h.sg >= 0 ? 'var(--acc)' : '#ff8a7a'}">${fmtSG(h.sg)}</td><td><button class="dpbtn" data-act="p${i}" title="Practice this putt">Practice ▶</button></td></tr>`; }).join('');
+  const practice = Object.fromEntries(H.map((_, i) => [`p${i}`, () => { clearInterval(tick); closeModal(); practiceDailyHole(day, i); }]));
   openModal(`
     <div class="bhead" style="--lc:${ACCENT}">
       <div class="btag"><span class="bdot"></span>Daily Round · #${day}</div>
       <h2>${dateText(R.date, true)}</h2>
     </div>
     <div class="dscore"><div><b style="color:${sg >= 0 ? 'var(--acc)' : '#ff8a7a'}">${fmtSG(sg)}</b><span>Strokes gained</span></div><div><b>${putts(H)}</b><span>Putts</span></div><div class="dsq">${H.map(square).join('')}</div></div>
-    <div class="bsec" style="display:block"><table class="dtable"><tr><th>Hole</th><th>Green</th><th>Length</th><th>Putts</th><th>SG</th></tr>${rows}</table></div>
+    <div class="bsec" style="display:block"><table class="dtable"><tr><th>Hole</th><th>Green</th><th>Length</th><th>Putts</th><th>SG</th><th></th></tr>${rows}</table>
+      <p class="small dim dpnote">Practice any hole as often as you like. Your score for the round stays the same.</p></div>
     <div class="bsec">${statTiles()}</div>
     ${H.some(h => h.penalty) ? '<div class="bsec small">* Picked up at the maximum, or found a bunker</div>' : ''}
     <div class="bsec small" id="dNext"></div>
     <div class="btns"><button data-act="cancel">Close</button><button data-act="hist">History</button><button class="primary" data-act="share">${TOUCH && 'share' in navigator ? 'Share' : 'Copy result'} ⧉</button></div>`,
-    { cancel: () => { clearInterval(tick); closeModal(); refreshMenuTag(); }, hist: () => { clearInterval(tick); openHistory(); }, share: () => share(day) }, 'brief daily');
+    { cancel: () => { clearInterval(tick); closeModal(); refreshMenuTag(); }, hist: () => { clearInterval(tick); openHistory(); }, share: () => share(day), ...practice }, 'brief daily');
   const upd = () => {
     const el = $('dNext'); if (!el) { clearInterval(tick); return; }
     const now = new Date(), mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((+mid - +now) / 1000));
     el.innerHTML = `Next round in <b>${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s</b>`;
   };
   clearInterval(tick); upd(); tick = window.setInterval(upd, 1000);
+}
+// ---------- practising a hole after the round ----------
+/** Play one hole of a finished round again, from the original spot, with every aid available. Nothing is scored. */
+export function practiceDailyHole(day: number, idx: number) {
+  const R = roundFor(day), h = R.holes[idx];
+  S.ctx = 'practice'; S.dpr = { day, idx }; S.test = null; S.lic = null; S.mode = 'strike'; S.stimp = R.stimp; S.noise = 0; S.read = 'full';
+  S.allowed = { dots: true, heat: true, contours: true, relief: true, grid: true, tint: true };
+  S.aids = { dots: false, heat: false, contours: false, grid: false, tint: false };
+  enterGame(); $('practice').classList.add('hidden'); $('practiceToggle').classList.add('hidden');
+  loadGreen(h.green); S.pinName = h.pin; setHole(h.hole); applyAids();
+  S.strokes = 0; S.firstProx = null; S.ball = { ...h.ball };
+  setupPutt();
+  startFlyover(`Hole ${idx + 1} · ${Math.round(h.ft)} ft`, `Practice · Daily #${day} · ${GREENS[h.green].name}`);
+}
+/** The next hole of the same round (wraps from 9 to 1). */
+export function nextDailyPractice() { const P = S.dpr; if (P) practiceDailyHole(P.day, (P.idx + 1) % HOLES); }
+/** Leave practice for that round's results. */
+export function backToDailyResults() { const P = S.dpr; if (!P) return; showMenu(); showDailyResults(P.day); }
+export function dailyPracticeTitle(): [string, string] { const P = S.dpr; return [`Daily #${P.day} · Hole ${P.idx + 1}`, `Practice · ${S.T.def.name} · Stimp ${S.stimp}`]; }
+export function dailyPracticeProgress() {
+  const P = S.dpr, h = roundFor(P.day).holes[P.idx], r = store()[P.day]?.holes[P.idx];
+  return `Practice · Hole <b>${P.idx + 1}/${HOLES}</b> · ${Math.round(h.ft)} ft${r ? ` · <span class="small">In the round: <b>${r.strokes} putt${r.strokes > 1 ? 's' : ''}</b>, SG ${fmtSG(r.sg)}</span>` : ''}`;
 }
 export function refreshMenuTag() { const t = $('mDailyTag'); if (t) t.textContent = dailyMenuTag(); }
 

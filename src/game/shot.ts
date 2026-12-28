@@ -172,7 +172,8 @@ export function showResult() {
   } else {
     h += `<button class="primary" data-act="again">Same putt again <kbd>Enter</kbd></button>`;
     if (sim.outcome !== 'holed' && sim.outcome !== 'bunker') h += `<button data-act="putout">Putt out from here</button>`;
-    h += `<button data-act="new">New random putt <kbd>N</kbd></button>`;
+    if (S.dpr) h += `<button data-act="dnext">Next hole <kbd>N</kbd></button><button data-act="dres">Round results</button>`;
+    else h += `<button data-act="new">New random putt <kbd>N</kbd></button>`;
     if (L.kind === 'strike' && !S.ideal) h += `<button data-act="ideal">Show ideal line</button>`;
     h += `<button data-act="replay">Replay</button>`;
   }

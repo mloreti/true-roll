@@ -5,7 +5,7 @@ import { fmtFI, fmtIn, grainText, lr, slopeRead } from './format';
 import { putterPose, renderPower, resetPower } from './meter';
 import { initDrawLine } from './drawLine';
 import { fmtMetric, metricValue } from './sessions';
-import { dailyProgress } from './daily';
+import { dailyPracticeProgress, dailyPracticeTitle, dailyProgress } from './daily';
 import { survivalProgress, survivalTitle } from './survival';
 import { readLabProgress } from './readLab';
 import { hideResult } from './shot';
@@ -79,6 +79,9 @@ export function updateProgress() {
   } else if (S.ctx === 'daily') {
     const D = S.daily; $('hudTitle').textContent = `Daily #${D.R.day} · Hole ${D.idx + 1}`; $('hudSub').textContent = `${S.T.def.name} · Stimp ${S.stimp}`;
     $('progress').classList.remove('hidden'); $('progress').innerHTML = dailyProgress();
+  } else if (S.dpr) {
+    const [t, sub] = dailyPracticeTitle(); $('hudTitle').textContent = t; $('hudSub').textContent = sub;
+    $('progress').classList.remove('hidden'); $('progress').innerHTML = dailyPracticeProgress();
   } else {
     $('hudTitle').textContent = 'Practice Green'; $('hudSub').textContent = `${S.T.def.name} · ${S.mode === 'draw' ? 'Draw the break' : 'Stroke'} mode`;
     $('progress').classList.add('hidden');

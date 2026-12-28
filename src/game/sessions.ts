@@ -1,4 +1,5 @@
 // Practice and tour-card test sessions, the Tour Cards screen and menus.
+import { backToDailyResults } from './daily';
 import { DRAW_CHALLENGE, FT, GREENS, LICENSES, METRICS, TEMPLATE_KEYS, TEST_ID_MOVES, TEST_ID_MOVES_3, CARD_TESTS_BEFORE_5, ballFromSpec } from '../core';
 import { menuGo } from './menu';
 import { REAL, loadRealIndex } from './realGreens';
@@ -45,7 +46,7 @@ export function enterGame() {
   $('hud').classList.remove('hidden'); $('readBar').classList.add('hidden'); $('info').classList.remove('hidden'); leaveLesson();
 }
 export function startPractice(key?: string) {
-  S.ctx = 'practice'; S.test = null; S.lic = null; S.mode = 'strike'; S.read = 'full'; S.allowed = { dots: true, heat: true, contours: true, relief: true, grid: true, tint: true }; S.aids.grid = true; S.aids.tint = true; if (shade.idx === 0) { shade.idx = 1; U.uShadeK.value = SHADES[1].k; }
+  S.ctx = 'practice'; S.dpr = null; S.test = null; S.lic = null; S.mode = 'strike'; S.read = 'full'; S.allowed = { dots: true, heat: true, contours: true, relief: true, grid: true, tint: true }; S.aids.grid = true; S.aids.tint = true; if (shade.idx === 0) { shade.idx = 1; U.uShadeK.value = SHADES[1].k; }
   S.stimp = S.stimp || 11; S.noise = +$('pNoise').value;
   enterGame();
   if (key && key !== S.greenKey) { loadGreen(key); S.stimp = S.T.def.stimp; } else loadGreen(S.greenKey);
@@ -233,8 +234,8 @@ export function menuScene() {
   shade.idx = 1; U.uShadeK.value = SHADES[1].k;
 }
 export function confirmLeave() {
-  const sub = S.ctx === 'test' ? 'Leaving will abandon this test attempt.' : S.ctx === 'daily' ? 'Your round is saved after every putt. Come back today to finish it.' : S.ctx === 'read' ? 'Reads you’ve locked in are saved.' : S.ctx === 'lesson' ? 'Read Lab lesson' : S.ctx === 'survival' ? 'Leaving ends this run. Your best is already saved.' : 'Practice session';
+  const sub = S.ctx === 'test' ? 'Leaving will abandon this test attempt.' : S.ctx === 'daily' ? 'Your round is saved after every putt. Come back today to finish it.' : S.ctx === 'read' ? 'Reads you’ve locked in are saved.' : S.ctx === 'lesson' ? 'Read Lab lesson' : S.ctx === 'survival' ? 'Leaving ends this run. Your best is already saved.' : S.dpr ? 'Practising a Daily hole. Your round score stays the same.' : 'Practice session';
   openModal(`<h2>Paused</h2><div class="sub">${sub}</div>
-    <div class="btns"><button data-act="menu">Main menu</button>${S.ctx === 'test' ? `<button data-act="lic">${isCard(S.lic) ? 'Tour Cards' : 'All reads'}</button><button data-act="restart">Restart</button>` : ''}<button class="primary" data-act="cancel">Resume</button></div>`,
-    { cancel: closeModal, menu: () => { closeModal(); showMenu(); }, lic: () => { closeModal(); backToList(S.lic); }, restart: () => { closeModal(); startTest(S.lic, S.test); } });
+    <div class="btns"><button data-act="menu">Main menu</button>${S.ctx === 'test' ? `<button data-act="lic">${isCard(S.lic) ? 'Tour Cards' : 'All reads'}</button><button data-act="restart">Restart</button>` : ''}${S.dpr ? '<button data-act="dres">Round results</button>' : ''}<button class="primary" data-act="cancel">Resume</button></div>`,
+    { cancel: closeModal, dres: () => { closeModal(); backToDailyResults(); }, menu: () => { closeModal(); showMenu(); }, lic: () => { closeModal(); backToList(S.lic); }, restart: () => { closeModal(); startTest(S.lic, S.test); } });
 }

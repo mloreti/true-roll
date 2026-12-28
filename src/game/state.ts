@@ -15,6 +15,8 @@ export interface GameState {
   meter: any; anim: any; draw: { pts: number[][]; active: boolean; ctrl?: number[][] }; last: any; placing: 'ball' | 'hole' | null; ideal: IdealResult | null;
   test: Test | null; lic: License | null; ballIdx: number; strokes: number; results: any[]; firstProx: number | null; seedBase: number;
   daily: { R: DailyRound; idx: number } | null;
+  /** Practising one hole of a finished Daily Round (in the practice context; the score doesn't change). */
+  dpr: { day: number; idx: number } | null;
 }
 export const SAVE_KEY = 'trueroll.v1';
 export const SAVE = (() => { try { return Object.assign({ medals: {}, best: {}, settings: { sound: true, unlockAll: false, gfx: LOW_POWER ? 'standard' : 'high' } }, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { return { medals: {}, best: {}, settings: { sound: true, unlockAll: false, gfx: LOW_POWER ? 'standard' : 'high' } }; } })();
@@ -26,7 +28,7 @@ export const S: GameState = {
   hole: { x: 0, z: 0 }, pinName: 'Center', ball: { x: 0, z: 4 }, aimAngle: 0,
   aids: { dots: false, heat: false, contours: false }, allowed: { dots: true, heat: true, contours: true }, read: 'full', flagIn: true,
   phase: 'idle', meter: null, anim: null, draw: { pts: [], active: false }, last: null, placing: null, ideal: null,
-  test: null, lic: null, ballIdx: 0, strokes: 0, results: [], firstProx: null, seedBase: 1, daily: null,
+  test: null, lic: null, ballIdx: 0, strokes: 0, results: [], firstProx: null, seedBase: 1, daily: null, dpr: null,
 };
 export const terrainCache: Record<string, Terrain> = {};
 export function terrainFor(key) { if (!terrainCache[key]) terrainCache[key] = makeTerrain(GREENS[key]); return terrainCache[key]; }

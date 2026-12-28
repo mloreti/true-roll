@@ -223,7 +223,10 @@ body.cine #hud>:not(#cine){opacity:0!important;pointer-events:none!important}
 .daily .dsq{grid-column:1/-1;text-align:center;font-size:24px;letter-spacing:3px}
 .daily .dtable{margin:4px 0 0!important}
 .daily .dtable th{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.07em;font-weight:600;text-align:left;padding:4px}
-.daily .dtable th:last-child{text-align:right}
+.daily .dtable th:nth-last-child(2){text-align:right}
+.daily .dtable td:nth-last-child(2){text-align:right}.daily .dtable td:last-child{padding-left:8px}
+.daily .dpbtn{padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap}
+.daily .dpnote{margin:10px 0 0}
 @media (max-width:640px){.daily .dholes{grid-template-columns:repeat(5,1fr)}.daily .dstats{grid-template-columns:1fr 1fr}.daily .tiles{grid-template-columns:1fr!important}}
 .bigmedal{width:84px;height:84px;font-size:30px;margin:6px auto 10px;display:grid}
 #toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:rgba(0,0,0,.7);font-weight:600;pointer-events:none;opacity:0;transition:opacity .25s}

@@ -9,7 +9,7 @@ import { initDrawInput, nudgeEnd, resetDrawLine } from './drawLine';
 import { toggleMinimap } from './minimap';
 import { briefTest, confirmLeave, fillPracticePanel, nextInTest, randomBall, showMenu } from './sessions';
 import { drawSubmit, replay, showIdeal } from './shot';
-import { nextInDaily } from './daily';
+import { backToDailyResults, nextDailyPractice, nextInDaily } from './daily';
 import { RUN, nextInSurvival } from './survival';
 import { ensureGreen } from './realGreens';
 import { lessonClick, lessonKey } from './lessons';
@@ -139,7 +139,7 @@ window.addEventListener('keydown', e => {
   if (lk === 'm') { toggleMinimap(); return; }
   if (lk === 'd') toggleAid('dots'); else if (lk === 'h') toggleAid('heat'); else if (lk === 'c') toggleAid('contours'); else if (lk === 'g') toggleAid('grid'); else if (lk === 't') toggleAid('tint'); else if (lk === 'f') toggleAid('flag'); else if (lk === 'e') toggleAid('relief'); else if (lk === 's') toggleAid('shade');
   else if (lk === 'i' && S.ctx === 'practice') showIdeal();
-  else if (lk === 'n' && S.ctx === 'practice' && S.phase !== 'rolling') { randomBall(); setupPutt(); }
+  else if (lk === 'n' && S.ctx === 'practice' && S.phase !== 'rolling') { if (S.dpr) nextDailyPractice(); else { randomBall(); setupPutt(); } }
   else if (lk === 'r' && S.phase === 'result' && S.ctx !== 'read') replay();
 });
 // UI wiring
@@ -161,6 +161,8 @@ $('result').addEventListener('click', e => {
   else if (a === 'again') { S.ball = { ...S.last.from }; setupPutt(); }
   else if (a === 'putout') { setupPutt(); }
   else if (a === 'new') { randomBall(); setupPutt(); }
+  else if (a === 'dnext') nextDailyPractice();
+  else if (a === 'dres') backToDailyResults();
   else if (a === 'ideal') showIdeal();
   else if (a === 'replay') replay();
 });
